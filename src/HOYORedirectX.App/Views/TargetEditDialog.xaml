@@ -1,0 +1,82 @@
+<ui:FluentWindow x:Class="HOYORedirectX.App.Views.TargetEditDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="编辑启动目标"
+                 Width="580"
+                 Height="450"
+                 ResizeMode="NoResize"
+                 WindowStartupLocation="CenterOwner"
+                 WindowBackdropType="Mica"
+                 ExtendsContentIntoTitleBar="True">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar x:Name="TitleBar" Title="编辑启动目标" ShowMaximize="False" ShowMinimize="False" />
+
+        <StackPanel Grid.Row="1" Margin="24,12,24,12">
+            <TextBlock Text="目标路径或协议 URI（支持 .exe / .bat / .cmd / .lnk / .ps1 / 自定义协议）"
+                       FontSize="12" Opacity="0.78" Margin="0,0,0,6" />
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBox x:Name="PathBox" PlaceholderText="例如 scheme://launch/ 或本地工具路径 (.exe)" />
+                <ui:Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Click="OnBrowseClick" />
+            </Grid>
+
+            <TextBlock Text="启动参数（可选，仅本地程序/脚本生效）" FontSize="12" Opacity="0.78" Margin="0,0,0,6" />
+            <ui:TextBox x:Name="ArgsBox" PlaceholderText="例如 --silent --profile daily" Margin="0,0,0,14" />
+
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="120" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="执行时机" FontSize="12" Opacity="0.78" Margin="0,0,0,6" />
+                    <ComboBox x:Name="TimingCombo">
+                        <ComboBoxItem Content="游戏前启动（BeforeGame）" Tag="BeforeGame" />
+                        <ComboBoxItem Content="游戏后启动（AfterGame）" Tag="AfterGame" />
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="启动窗口方式" FontSize="12" Opacity="0.78" Margin="0,0,0,6" />
+                    <ComboBox x:Name="WindowStyleCombo">
+                        <ComboBoxItem Content="默认窗口" Tag="Normal" />
+                        <ComboBoxItem Content="最小化启动" Tag="Minimized" />
+                        <ComboBoxItem Content="隐藏窗口" Tag="Hidden" />
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="延迟（秒）" FontSize="12" Opacity="0.78" Margin="0,0,0,6" />
+                    <ui:NumberBox x:Name="DelayBox" Minimum="0" Maximum="120" SmallChange="1" Value="0" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel>
+                <ui:ToggleSwitch x:Name="CloseOnExitSwitch"
+                                 OffContent="游戏退出时保持此工具运行"
+                                 OnContent="游戏退出后自动关闭此工具"
+                                 IsChecked="False" />
+                <TextBlock Text="打开后，游戏关掉时会自动把该工具也关掉（仅对本地程序有效）。"
+                           FontSize="11.5" Opacity="0.58" Margin="0,6,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+
+        <Border Grid.Row="2" Padding="24,14" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Content="取消" Width="88" Margin="0,0,10,0" Click="OnCancelClick" />
+                <ui:Button Content="保存" Appearance="Primary" Width="96" Click="OnSaveClick" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>

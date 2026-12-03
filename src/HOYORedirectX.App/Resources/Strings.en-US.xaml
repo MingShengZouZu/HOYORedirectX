@@ -1,0 +1,99 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppSubtitle">· Launch Redirector</sys:String>
+    <sys:String x:Key="NavGamesHeader">Games</sys:String>
+    <sys:String x:Key="NavAddCustomGame">Add Custom Game</sys:String>
+    <sys:String x:Key="NavHistory">Launch History</sys:String>
+    <sys:String x:Key="NavDiagnostics">Diagnostics</sys:String>
+    <sys:String x:Key="NavSettings">Settings &amp; Updates</sys:String>
+    <sys:String x:Key="SidebarCollapse">Collapse sidebar</sys:String>
+    <sys:String x:Key="SidebarExpand">Expand sidebar</sys:String>
+
+    <sys:String x:Key="LabelProfile">Profile Preset</sys:String>
+    <sys:String x:Key="BtnNewProfile">+ New Preset</sys:String>
+    <sys:String x:Key="LabelLaunchMode">Launch Mode</sys:String>
+    <sys:String x:Key="ModeAuto">Auto</sys:String>
+    <sys:String x:Key="ModeSelf">Built-in</sys:String>
+    <sys:String x:Key="ModeTarget">Third-Party Launcher</sys:String>
+    <sys:String x:Key="HintModeAuto">Auto (default): Hands off to enabled Before-Game targets if configured, otherwise launches the game directly.</sys:String>
+    <sys:String x:Key="HintModeSelf">Built-in: HOYORedirectX launches the game directly; Before-Game targets only run as pre-launch actions.</sys:String>
+    <sys:String x:Key="HintModeTarget">Third-Party Launcher: Before-Game launcher starts the game while HOYORedirectX manages IFEO handoff and post-launch actions.</sys:String>
+
+    <sys:String x:Key="PipelineTitle">Launch Target Pipeline</sys:String>
+    <sys:String x:Key="PipelineSubtitle">Hold and drag cards to reorder live · inline test-run, delays, and auto-close on game exit</sys:String>
+    <sys:String x:Key="BtnAddTarget">Add Target</sys:String>
+    <sys:String x:Key="BtnDiscoverTools">Discover Tools</sys:String>
+    <sys:String x:Key="BtnLaunchNow">Launch Now</sys:String>
+    <sys:String x:Key="BtnCreateShortcut">Create No-IFEO Shortcut</sys:String>
+    <sys:String x:Key="BtnRemoveCustomGame">Remove Custom Game</sys:String>
+    <sys:String x:Key="BtnBrowse">Browse…</sys:String>
+    <sys:String x:Key="BtnAutoDetect">Auto-Detect</sys:String>
+    <sys:String x:Key="BtnResumeYield">Resume Now</sys:String>
+    <sys:String x:Key="BtnReclaimKey">Reclaim Key</sys:String>
+    <sys:String x:Key="ToggleOn">Active</sys:String>
+    <sys:String x:Key="ToggleOff">Off</sys:String>
+
+    <sys:String x:Key="StatusYielding">Yielding</sys:String>
+    <sys:String x:Key="StatusHandoff">Active · Launching…</sys:String>
+    <sys:String x:Key="StatusForeign">Owned by another tool</sys:String>
+    <sys:String x:Key="StatusRunning">Active · Game Running</sys:String>
+    <sys:String x:Key="StatusWaiting">Active · Ready</sys:String>
+    <sys:String x:Key="StatusDisabled">Off (Native Launch)</sys:String>
+
+    <sys:String x:Key="HistoryTitle">Recent Launch History</sys:String>
+    <sys:String x:Key="BtnRefresh">Refresh</sys:String>
+    <sys:String x:Key="BtnClearHistory">Clear History</sys:String>
+    <sys:String x:Key="DiagTitle">Self-Check &amp; Diagnostics</sys:String>
+    <sys:String x:Key="DiagToolsTitle">Maintenance Tools</sys:String>
+    <sys:String x:Key="BtnAutoDetectAll">Auto-Detect All Paths</sys:String>
+    <sys:String x:Key="BtnCleanDangling">Clean Dangling Keys</sys:String>
+    <sys:String x:Key="BtnExportDiag">Export Redacted Report (Desktop)</sys:String>
+    <sys:String x:Key="BtnOpenLogs">Open App &amp; Log Folder</sys:String>
+
+    <sys:String x:Key="SettingsTitle">Settings &amp; Updates</sys:String>
+    <sys:String x:Key="SettingsAppearanceTitle">Appearance, Language &amp; Behavior</sys:String>
+    <sys:String x:Key="LabelTheme">Theme</sys:String>
+    <sys:String x:Key="LabelLanguage">Language</sys:String>
+    <sys:String x:Key="LabelTray">Minimize to System Tray</sys:String>
+    <sys:String x:Key="LabelCloseAction">Close Button Action</sys:String>
+    <sys:String x:Key="TrayOn">On (hide to tray on minimize)</sys:String>
+    <sys:String x:Key="TrayOff">Off (no background tray)</sys:String>
+    <sys:String x:Key="LabelLauncherDir">Official Launcher Folder</sys:String>
+    <sys:String x:Key="LabelTimeout">Game Wait Timeout (sec)</sys:String>
+    <sys:String x:Key="SettingsTransferTitle">Import &amp; Export Config</sys:String>
+    <sys:String x:Key="SettingsTransferDesc">Portable config is stored in config.json alongside the app and supports importing legacy v1.x config.ini.</sys:String>
+    <sys:String x:Key="BtnExportConfig">Export (.json)</sys:String>
+    <sys:String x:Key="BtnImportConfig">Import (.json / .ini)</sys:String>
+    <sys:String x:Key="SettingsUpdateTitle">Updates (Mandatory SHA-256 Verification)</sys:String>
+    <sys:String x:Key="BtnCheckUpdate">Check for Updates</sys:String>
+    <sys:String x:Key="BtnDownloadInstall">Download &amp; Verify</sys:String>
+    <sys:String x:Key="UpdateIdle">Click to check for updates</sys:String>
+
+    <sys:String x:Key="OnboardWelcome">Welcome to HOYORedirectX</sys:String>
+    <sys:String x:Key="OnboardStep1Title">Auto-detect installed games</sys:String>
+    <sys:String x:Key="OnboardStep1Desc">Click Continue to scan your official launcher registry and common folders automatically.</sys:String>
+    <sys:String x:Key="OnboardStep2Title">Build your launch pipeline</sys:String>
+    <sys:String x:Key="OnboardStep2Desc">Configure Before-Game and After-Game targets with live drag-and-drop ordering, custom delays, and auto-close on game exit.</sys:String>
+    <sys:String x:Key="OnboardStep3Title">All set</sys:String>
+    <sys:String x:Key="OnboardStep3Desc">Close this guide and flip the toggle in the top-right corner to activate redirection.</sys:String>
+    <sys:String x:Key="OnboardSkip">Skip</sys:String>
+    <sys:String x:Key="OnboardNext">Continue</sys:String>
+    <sys:String x:Key="OnboardFinish">Get Started</sys:String>
+
+    <sys:String x:Key="BtnFeatureGuide">Guide</sys:String>
+    <sys:String x:Key="GuideTitle">Feature Guide</sys:String>
+    <sys:String x:Key="GuideIntro">A quick overview of HOYORedirectX features. You can also hover or click any subtle "?" icon next to a section title.</sys:String>
+    <sys:String x:Key="HelpRedirectTitle">Redirection Switch (IFEO)</sys:String>
+    <sys:String x:Key="HelpRedirectDesc">When enabled, clicking Play in the official launcher automatically routes through your configured pipeline. Turning it off restores native launching immediately.</sys:String>
+    <sys:String x:Key="HelpProfileTitle">Profile Presets</sys:String>
+    <sys:String x:Key="HelpProfileDesc">Save multiple launch setups per game (such as Daily, Clean Native, or Recording), each with its own launch mode and target pipeline, and switch in one click.</sys:String>
+    <sys:String x:Key="HelpLaunchModeTitle">Launch Mode</sys:String>
+    <sys:String x:Key="HelpLaunchModeDesc">Controls what starts the game executable: Auto hands off to an enabled Before-Game target if present; Built-in always starts the game directly; Third-Party Launcher lets your pre-launch tool start it.</sys:String>
+    <sys:String x:Key="HelpPipelineTitle">Launch Target Pipeline</sys:String>
+    <sys:String x:Key="HelpPipelineDesc">Runs enabled companion tools in order. Toggle items with the pill button, hold and drag cards to reorder live, or edit each item to configure startup delay and auto-close when the game exits.</sys:String>
+    <sys:String x:Key="HelpShortcutTitle">No-IFEO Desktop Shortcut</sys:String>
+    <sys:String x:Key="HelpShortcutDesc">Creates a desktop shortcut that runs your pipeline directly without touching the Windows registry—ideal if you prefer not to enable global interception.</sys:String>
+    <sys:String x:Key="HelpDiscoverTitle">Discover Tools</sys:String>
+    <sys:String x:Key="HelpDiscoverDesc">Scans common folders strictly for tools matching the currently selected game, ensuring tools for another game are never added by mistake.</sys:String>
+</ResourceDictionary>

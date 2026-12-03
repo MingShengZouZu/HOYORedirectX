@@ -1,0 +1,99 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppSubtitle">· 启动重定向</sys:String>
+    <sys:String x:Key="NavGamesHeader">已支持的游戏</sys:String>
+    <sys:String x:Key="NavAddCustomGame">添加自定义游戏</sys:String>
+    <sys:String x:Key="NavHistory">启动历史</sys:String>
+    <sys:String x:Key="NavDiagnostics">自检与诊断</sys:String>
+    <sys:String x:Key="NavSettings">全局设置与更新</sys:String>
+    <sys:String x:Key="SidebarCollapse">收起侧边栏</sys:String>
+    <sys:String x:Key="SidebarExpand">展开侧边栏</sys:String>
+
+    <sys:String x:Key="LabelProfile">情景预设</sys:String>
+    <sys:String x:Key="BtnNewProfile">+ 新建预设</sys:String>
+    <sys:String x:Key="LabelLaunchMode">启动方式</sys:String>
+    <sys:String x:Key="ModeAuto">自动</sys:String>
+    <sys:String x:Key="ModeSelf">本工具</sys:String>
+    <sys:String x:Key="ModeTarget">第三方启动器</sys:String>
+    <sys:String x:Key="HintModeAuto">自动：有启用的「游戏前」工具时交给它启动游戏，没有就直接启动游戏。</sys:String>
+    <sys:String x:Key="HintModeSelf">本工具：固定由本程序启动游戏，「游戏前」工具只负责先运行。</sys:String>
+    <sys:String x:Key="HintModeTarget">第三方启动器：由「游戏前」工具去启动游戏，本程序只负责等游戏起来后运行后面的工具。</sys:String>
+
+    <sys:String x:Key="PipelineTitle">启动工具列表</sys:String>
+    <sys:String x:Key="PipelineSubtitle">按住卡片上下拖动可以调整顺序，从上到下依次运行</sys:String>
+    <sys:String x:Key="BtnAddTarget">添加目标</sys:String>
+    <sys:String x:Key="BtnDiscoverTools">一键识别工具</sys:String>
+    <sys:String x:Key="BtnLaunchNow">立即启动</sys:String>
+    <sys:String x:Key="BtnCreateShortcut">生成免注册表快捷方式</sys:String>
+    <sys:String x:Key="BtnRemoveCustomGame">移除此自定义游戏</sys:String>
+    <sys:String x:Key="BtnBrowse">浏览…</sys:String>
+    <sys:String x:Key="BtnAutoDetect">自动检测</sys:String>
+    <sys:String x:Key="BtnResumeYield">立即恢复</sys:String>
+    <sys:String x:Key="BtnReclaimKey">一键接管</sys:String>
+    <sys:String x:Key="ToggleOn">已接管</sys:String>
+    <sys:String x:Key="ToggleOff">已关闭</sys:String>
+
+    <sys:String x:Key="StatusYielding">让路中</sys:String>
+    <sys:String x:Key="StatusHandoff">已接管 · 启动交接中…</sys:String>
+    <sys:String x:Key="StatusForeign">被其它工具占用</sys:String>
+    <sys:String x:Key="StatusRunning">已接管 · 游戏运行中</sys:String>
+    <sys:String x:Key="StatusWaiting">已接管 · 等待启动</sys:String>
+    <sys:String x:Key="StatusDisabled">未接管（官方原生启动）</sys:String>
+
+    <sys:String x:Key="HistoryTitle">最近启动历史</sys:String>
+    <sys:String x:Key="BtnRefresh">刷新</sys:String>
+    <sys:String x:Key="BtnClearHistory">清空记录</sys:String>
+    <sys:String x:Key="DiagTitle">系统自检与诊断</sys:String>
+    <sys:String x:Key="DiagToolsTitle">维护与排障工具</sys:String>
+    <sys:String x:Key="BtnAutoDetectAll">一键自动检测路径</sys:String>
+    <sys:String x:Key="BtnCleanDangling">清理失效跳转键</sys:String>
+    <sys:String x:Key="BtnExportDiag">导出脱敏诊断报告（桌面）</sys:String>
+    <sys:String x:Key="BtnOpenLogs">打开程序与日志目录</sys:String>
+
+    <sys:String x:Key="SettingsTitle">全局设置与更新</sys:String>
+    <sys:String x:Key="SettingsAppearanceTitle">外观、语言与行为</sys:String>
+    <sys:String x:Key="LabelTheme">主题模式</sys:String>
+    <sys:String x:Key="LabelLanguage">界面语言</sys:String>
+    <sys:String x:Key="LabelTray">最小化到系统托盘</sys:String>
+    <sys:String x:Key="LabelCloseAction">点击关闭按钮行为</sys:String>
+    <sys:String x:Key="TrayOn">开启（最小化隐藏到托盘）</sys:String>
+    <sys:String x:Key="TrayOff">关闭（默认不常驻）</sys:String>
+    <sys:String x:Key="LabelLauncherDir">官方启动器目录</sys:String>
+    <sys:String x:Key="LabelTimeout">等待游戏出现超时（秒）</sys:String>
+    <sys:String x:Key="SettingsTransferTitle">配置导入与导出</sys:String>
+    <sys:String x:Key="SettingsTransferDesc">配置文件保存在程序目录的 config.json，可以直接导入旧版的 config.ini。</sys:String>
+    <sys:String x:Key="BtnExportConfig">导出配置 (.json)</sys:String>
+    <sys:String x:Key="BtnImportConfig">导入配置 (.json / .ini)</sys:String>
+    <sys:String x:Key="SettingsUpdateTitle">软件更新（SHA-256 强制校验）</sys:String>
+    <sys:String x:Key="BtnCheckUpdate">检查更新</sys:String>
+    <sys:String x:Key="BtnDownloadInstall">下载并校验安装</sys:String>
+    <sys:String x:Key="UpdateIdle">点击检查最新版本</sys:String>
+
+    <sys:String x:Key="OnboardWelcome">欢迎使用 HOYORedirectX</sys:String>
+    <sys:String x:Key="OnboardStep1Title">查找游戏路径</sys:String>
+    <sys:String x:Key="OnboardStep1Desc">点继续会自动扫描电脑里已安装的游戏程序和官方启动器目录，不用手动一个个找。</sys:String>
+    <sys:String x:Key="OnboardStep2Title">设置要一起开的工具</sys:String>
+    <sys:String x:Key="OnboardStep2Desc">可以在主界面添加游戏前或游戏后要自动打开的工具，拖动卡片改顺序，也能设置游戏关掉后自动关闭工具。</sys:String>
+    <sys:String x:Key="OnboardStep3Title">配置好了</sys:String>
+    <sys:String x:Key="OnboardStep3Desc">关闭引导后，打开主界面右上角的开关就行。以后照常在官方启动器里点开始游戏会自动生效。</sys:String>
+    <sys:String x:Key="OnboardSkip">跳过</sys:String>
+    <sys:String x:Key="OnboardNext">继续</sys:String>
+    <sys:String x:Key="OnboardFinish">开始使用</sys:String>
+
+    <sys:String x:Key="BtnFeatureGuide">功能说明</sys:String>
+    <sys:String x:Key="GuideTitle">功能说明</sys:String>
+    <sys:String x:Key="GuideIntro">下面是几个常用功能的简单说明，平时也可以把鼠标放到标题旁边的「?」上看。</sys:String>
+    <sys:String x:Key="HelpRedirectTitle">接管开关</sys:String>
+    <sys:String x:Key="HelpRedirectDesc">打开后，在官方启动器里点开始游戏时，就会按你下面配的工具顺序来启动；关掉就恢复原样。设好之后关掉这个窗口也能生效。</sys:String>
+    <sys:String x:Key="HelpProfileTitle">情景预设</sys:String>
+    <sys:String x:Key="HelpProfileDesc">可以给同一个游戏存几套不同的配置（比如一套带工具、一套纯原版），想用哪套直接下拉切换。</sys:String>
+    <sys:String x:Key="HelpLaunchModeTitle">启动方式</sys:String>
+    <sys:String x:Key="HelpLaunchModeDesc">设置最后由谁来开游戏。一般选「自动」就行；如果第三方工具只是辅助、不会自己开游戏，选「本工具」；如果全靠第三方启动器开游戏，选「第三方启动器」。</sys:String>
+    <sys:String x:Key="HelpPipelineTitle">启动工具列表</sys:String>
+    <sys:String x:Key="HelpPipelineDesc">按从上到下的顺序运行已启用的工具。点左边的状态按钮可以单独开关，按住卡片上下拖能改顺序，点编辑可以设延迟和游戏退出自动关闭。</sys:String>
+    <sys:String x:Key="HelpShortcutTitle">免注册表快捷方式</sys:String>
+    <sys:String x:Key="HelpShortcutDesc">在桌面建一个快捷方式，不改系统注册表，双击它就能直接按当前配置启动游戏。</sys:String>
+    <sys:String x:Key="HelpDiscoverTitle">一键识别工具</sys:String>
+    <sys:String x:Key="HelpDiscoverDesc">只扫描当前选中游戏对应的常见工具，不会把别的游戏的工具加进来。</sys:String>
+</ResourceDictionary>

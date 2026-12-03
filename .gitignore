@@ -1,0 +1,30 @@
+# Build & publish outputs
+bin/
+obj/
+dist/
+release/
+TestResults/
+*.pdb
+
+# IDE & editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+Thumbs.db
+Desktop.ini
+
+# Local runtime & user config files
+*.log
+*.tmp
+config.ini
+config.json
+config.json.bak
+launch-log.txt
+launch-history.json
+yield-state.json
+
+# Local agent instructions
+AGENTS.md

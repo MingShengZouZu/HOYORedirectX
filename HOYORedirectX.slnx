@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HOYORedirectX.App/HOYORedirectX.App.csproj" />
+    <Project Path="src/HOYORedirectX.Core/HOYORedirectX.Core.csproj" />
+    <Project Path="src/HOYORedirectX.Setup/HOYORedirectX.Setup.csproj" />
+    <Project Path="src/HOYORedirectX.Stub/HOYORedirectX.Stub.csproj" />
+    <Project Path="src/HOYORedirectX.Uninstall/HOYORedirectX.Uninstall.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HOYORedirectX.Core.Tests/HOYORedirectX.Core.Tests.csproj" />
+  </Folder>
+</Solution>

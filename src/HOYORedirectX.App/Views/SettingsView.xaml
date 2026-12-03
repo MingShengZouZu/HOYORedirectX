@@ -1,0 +1,126 @@
+<UserControl x:Class="HOYORedirectX.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="{DynamicResource SettingsTitle}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+            <Border CornerRadius="14" Padding="20" Margin="0,0,0,14" BorderThickness="1"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource SettingsAppearanceTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelTheme}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding ThemeMode, Mode=TwoWay}">
+                            <ComboBoxItem Content="跟随系统 / System" Tag="system" />
+                            <ComboBoxItem Content="深色 / Dark" Tag="dark" />
+                            <ComboBoxItem Content="浅色 / Light" Tag="light" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelLanguage}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding Language, Mode=TwoWay}">
+                            <ComboBoxItem Content="简体中文 (zh-CN)" Tag="zh-CN" />
+                            <ComboBoxItem Content="English (en-US)" Tag="en-US" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelTray}" VerticalAlignment="Center" />
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
+                                         OnContent="{DynamicResource TrayOn}" OffContent="{DynamicResource TrayOff}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelCloseAction}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding CloseButtonAction, Mode=TwoWay}">
+                            <ComboBoxItem Content="每次询问 / Ask" Tag="ask" />
+                            <ComboBoxItem Content="最小化到托盘 / Tray" Tag="tray" />
+                            <ComboBoxItem Content="直接退出 / Exit" Tag="exit" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelLauncherDir}" VerticalAlignment="Center" />
+                        <ui:TextBox Grid.Column="1" Text="{Binding LauncherDir, Mode=OneWay}" IsReadOnly="True" />
+                        <ui:Button Grid.Column="2" Content="{DynamicResource BtnBrowse}" Margin="8,0,0,0" Command="{Binding BrowseLauncherDirCommand}" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelTimeout}" VerticalAlignment="Center" />
+                        <ui:NumberBox Grid.Column="1" Width="140" Minimum="30" Maximum="3600" SmallChange="30" Value="{Binding AfterTimeoutSec, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="2" Text="30 – 3600 s" FontSize="12" Opacity="0.6" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border CornerRadius="14" Padding="20" Margin="0,0,0,14" BorderThickness="1"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource SettingsTransferTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBlock Text="{DynamicResource SettingsTransferDesc}" FontSize="12" Opacity="0.65" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button Content="{DynamicResource BtnExportConfig}" Margin="0,0,10,0" Command="{Binding ExportConfigCommand}" />
+                        <ui:Button Content="{DynamicResource BtnImportConfig}" Command="{Binding ImportConfigCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border CornerRadius="14" Padding="20" BorderThickness="1"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource SettingsUpdateTitle}" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Opacity="0.7" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button Content="{DynamicResource BtnCheckUpdate}" Margin="0,0,8,0" Command="{Binding CheckUpdateCommand}" />
+                            <ui:Button Content="{DynamicResource BtnDownloadInstall}" Appearance="Primary"
+                                       Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}"
+                                       Command="{Binding DownloadAndInstallUpdateCommand}" />
+                        </StackPanel>
+                    </Grid>
+                    <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding UpdateProgress}"
+                                 Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

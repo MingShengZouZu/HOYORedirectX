@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>HOYORedirectX</AssemblyName>
+    <RootNamespace>HOYORedirectX.App</RootNamespace>
+    <ApplicationIcon>..\..\assets\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HOYORedirectX.Core\HOYORedirectX.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\icon.ico" Link="Assets\icon.ico" />
+    <Resource Include="..\..\assets\games\hk4e_cn.png" Link="Assets\games\hk4e_cn.png" />
+    <Resource Include="..\..\assets\games\hkrpg_cn.png" Link="Assets\games\hkrpg_cn.png" />
+    <Resource Include="..\..\assets\games\nap_cn.png" Link="Assets\games\nap_cn.png" />
+  </ItemGroup>
+</Project>
