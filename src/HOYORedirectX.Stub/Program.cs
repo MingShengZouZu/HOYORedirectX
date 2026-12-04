@@ -4,6 +4,7 @@ using System.Security.Principal;
 using HOYORedirectX.Core;
 using HOYORedirectX.Core.Apps;
 using HOYORedirectX.Core.Config;
+using HOYORedirectX.Core.Detection;
 using HOYORedirectX.Core.Games;
 using HOYORedirectX.Core.Logging;
 using HOYORedirectX.Core.Redirect;
@@ -129,8 +130,9 @@ internal static class Program
             if (mode == LaunchMode.BySelf)
             {
                 route = shortcutMode ? "shortcut-self" : "self";
+                using StealthWindowCloaker? stealthBefore = before.Count > 0 ? StealthWindowCloaker.TryStart(before) : null;
                 List<TrackedTarget> trackedBefore = before.Count > 0 ? StartAll(before, "before") : [];
-                (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, trackedBefore, gameProcName, config.Data.AfterTimeoutSec, skipIfeo: shortcutMode);
+                (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, trackedBefore, gameProcName, config.Data.AfterTimeoutSec, skipIfeo: shortcutMode, stealthBefore: stealthBefore);
             }
             else if (before.Count == 0)
             {
@@ -181,6 +183,7 @@ internal static class Program
                 removed = saved is not null;
             }
 
+            using StealthWindowCloaker? stealth = StealthWindowCloaker.TryStart(before);
             List<TrackedTarget> toClose = StartAll(before, "before");
 
             int? realPid = WaitForNewGame(gameProcName, timeoutSec, preExistingPids);
@@ -193,10 +196,12 @@ internal static class Program
 
             if (realPid is null)
             {
+                stealth?.RestoreVisible();
                 AppLog.Warn($"  -> TIMEOUT: waited {timeoutSec}s, game never appeared");
                 return (false, $"已拉起 {before.Count} 个前置项，但等待游戏超时 ({timeoutSec}s)");
             }
 
+            stealth?.FinishAndCloseToTray();
             AppLog.Info($"  -> real {gameProcName}.exe detected pid={realPid.Value}");
 
             if (after.Count > 0)
@@ -222,7 +227,8 @@ internal static class Program
 
     private static (bool Ok, string Summary) Forward(
         string[] args, bool elevated, string? subKey, List<TargetEntry> after, List<TargetEntry> onExit,
-        List<TrackedTarget> trackedBefore, string gameProcName, int timeoutSec, bool skipIfeo)
+        List<TrackedTarget> trackedBefore, string gameProcName, int timeoutSec, bool skipIfeo,
+        StealthWindowCloaker? stealthBefore = null)
     {
         string exe = args[0];
         if (!skipIfeo) subKey ??= IfeoRedirect.SubKeyOf(exe);
@@ -251,6 +257,7 @@ internal static class Program
             psi.EnvironmentVariables[RecursionGuardEnv] = "1";
             using Process? started = Process.Start(psi);
             startedPid = started?.Id;
+            stealthBefore?.FinishAndCloseToTray();
             AppLog.Info($"  -> real exe started pid={startedPid} args={rest}");
         }
         catch (Exception ex)
@@ -353,9 +360,7 @@ internal static class Program
             }
             AppLog.Info($"  -> [{when}] {t.Display}");
 
-            string? procName = !LaunchTarget.IsUri(t.Path) && LaunchTarget.IsExecutable(t.Path)
-                ? Path.GetFileNameWithoutExtension(t.Path.Trim().Trim('"'))
-                : null;
+            string? procName = PathLocator.ResolveTargetProcessName(t.Path);
             HashSet<int> prePids = t.CloseOnGameExit && !string.IsNullOrWhiteSpace(procName)
                 ? SnapshotPids(procName)
                 : [];

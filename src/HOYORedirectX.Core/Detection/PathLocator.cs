@@ -129,4 +129,34 @@ public static class PathLocator
             return false;
         }
     }
+
+    /// <summary>
+    /// Resolves the process name (without .exe) for either an executable path or a registered URI scheme.
+    /// </summary>
+    public static string? ResolveTargetProcessName(string? targetPath)
+    {
+        if (string.IsNullOrWhiteSpace(targetPath)) return null;
+
+        string? exePath = null;
+        if (Games.LaunchTarget.IsUri(targetPath))
+        {
+            if (!UriTargetInstalled(targetPath, out exePath))
+                return null;
+        }
+        else if (Games.LaunchTarget.IsExecutable(targetPath))
+        {
+            exePath = targetPath.Trim().Trim('"');
+        }
+
+        if (string.IsNullOrWhiteSpace(exePath)) return null;
+        try
+        {
+            string name = Path.GetFileNameWithoutExtension(exePath);
+            return string.IsNullOrWhiteSpace(name) ? null : name;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }

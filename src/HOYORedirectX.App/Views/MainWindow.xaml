@@ -111,7 +111,8 @@
                     Padding="10,6,10,14"
                     BorderThickness="0,0,1,0"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-                <DockPanel LastChildFill="True">
+                <Grid x:Name="SidebarInnerGrid">
+                    <DockPanel LastChildFill="True">
                     <!-- Top Collapse/Expand Header -->
                     <Border DockPanel.Dock="Top" Height="38" Padding="9,0" Margin="0,0,0,8" BorderThickness="1" BorderBrush="Transparent">
                         <Grid VerticalAlignment="Center">
@@ -138,7 +139,7 @@
                         <Separator Margin="4,0,4,8" Opacity="0.35" />
 
                         <!-- History Nav -->
-                        <Button Style="{StaticResource SidebarItemButtonStyle}" Margin="0,0,0,4"
+                        <Button x:Name="NavHistoryButton" Style="{StaticResource SidebarItemButtonStyle}" Margin="0,0,0,4"
                                 ToolTip="{DynamicResource NavHistory}"
                                 Command="{Binding SelectTabCommand}" CommandParameter="3">
                             <Border Height="38" Padding="9,0" CornerRadius="8" BorderThickness="1">
@@ -162,9 +163,6 @@
                                         <ColumnDefinition Width="36" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Margin="-9,0,0,0"
-                                            Background="{DynamicResource SystemAccentColorPrimaryBrush}"
-                                            Visibility="{Binding IsHistoryTab, Converter={StaticResource BoolToVis}}" />
                                     <ui:SymbolIcon Grid.Column="0" Symbol="History24" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{DynamicResource NavHistory}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="13"
                                                Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
@@ -173,7 +171,7 @@
                         </Button>
 
                         <!-- Diagnostics Nav -->
-                        <Button Style="{StaticResource SidebarItemButtonStyle}" Margin="0,0,0,4"
+                        <Button x:Name="NavDiagButton" Style="{StaticResource SidebarItemButtonStyle}" Margin="0,0,0,4"
                                 ToolTip="{DynamicResource NavDiagnostics}"
                                 Command="{Binding SelectTabCommand}" CommandParameter="1">
                             <Border Height="38" Padding="9,0" CornerRadius="8" BorderThickness="1">
@@ -197,9 +195,6 @@
                                         <ColumnDefinition Width="36" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Margin="-9,0,0,0"
-                                            Background="{DynamicResource SystemAccentColorPrimaryBrush}"
-                                            Visibility="{Binding IsDiagnosticsTab, Converter={StaticResource BoolToVis}}" />
                                     <ui:SymbolIcon Grid.Column="0" Symbol="PulseSquare24" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{DynamicResource NavDiagnostics}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="13"
                                                Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
@@ -208,7 +203,7 @@
                         </Button>
 
                         <!-- Settings Nav -->
-                        <Button Style="{StaticResource SidebarItemButtonStyle}"
+                        <Button x:Name="NavSettingsButton" Style="{StaticResource SidebarItemButtonStyle}"
                                 ToolTip="{DynamicResource NavSettings}"
                                 Command="{Binding SelectTabCommand}" CommandParameter="2">
                             <Border Height="38" Padding="9,0" CornerRadius="8" BorderThickness="1">
@@ -232,9 +227,6 @@
                                         <ColumnDefinition Width="36" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Margin="-9,0,0,0"
-                                            Background="{DynamicResource SystemAccentColorPrimaryBrush}"
-                                            Visibility="{Binding IsSettingsTab, Converter={StaticResource BoolToVis}}" />
                                     <ui:SymbolIcon Grid.Column="0" Symbol="Settings24" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{DynamicResource NavSettings}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="13"
                                                Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
@@ -247,9 +239,9 @@
                     </StackPanel>
 
                     <!-- Scrollable Game List + Add Custom Game -->
-                    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                    <ScrollViewer x:Name="GamesScrollViewer" VerticalScrollBarVisibility="Hidden" ScrollChanged="OnGamesScrollChanged">
                         <StackPanel>
-                            <ItemsControl ItemsSource="{Binding Games}" HorizontalContentAlignment="Stretch">
+                            <ItemsControl x:Name="GamesItemsControl" ItemsSource="{Binding Games}" HorizontalContentAlignment="Stretch">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Style="{StaticResource SidebarItemButtonStyle}"
@@ -285,11 +277,6 @@
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-
-                                                    <Border Width="3" Height="22" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                            Margin="-9,0,0,0"
-                                                            Background="{Binding AccentHex, Converter={StaticResource HexToBrush}}"
-                                                            Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}" />
 
                                                     <Grid Grid.Column="0" Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <Border Width="34" Height="34" CornerRadius="10" ClipToBounds="True">
@@ -347,12 +334,44 @@
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
+
+                <!-- Floating Liquid Active Pill (smooth elastic tracking across games & bottom nav) -->
+                <Canvas IsHitTestVisible="False">
+                    <Border x:Name="LiquidNavPill"
+                            Width="4"
+                            Height="24"
+                            CornerRadius="2"
+                            Canvas.Left="0"
+                            Canvas.Top="0"
+                            Opacity="0"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.Background>
+                            <SolidColorBrush x:Name="LiquidPillBrush" Color="#5B9AE8" />
+                        </Border.Background>
+                        <Border.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="LiquidPillScale" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="LiquidPillTranslate" Y="0" />
+                            </TransformGroup>
+                        </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="LiquidPillGlow" BlurRadius="10" ShadowDepth="0" Opacity="0.65" Color="#5B9AE8" />
+                        </Border.Effect>
+                    </Border>
+                </Canvas>
+                </Grid>
             </Border>
 
-            <!-- Right Main Content Area with Ambient Aurora Glow -->
+            <!-- Right Main Content Area with Living Ambient Aurora Glow -->
             <Grid Grid.Column="1" ClipToBounds="True">
                 <Grid IsHitTestVisible="False">
-                    <Rectangle>
+                    <Rectangle x:Name="GlowPrimaryRect" RenderTransformOrigin="0.82,0.18">
+                        <Rectangle.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="GlowPrimaryScale" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="GlowPrimaryTranslate" X="0" Y="0" />
+                            </TransformGroup>
+                        </Rectangle.RenderTransform>
                         <Rectangle.Fill>
                             <RadialGradientBrush Center="0.86,0.14" GradientOrigin="0.86,0.14" RadiusX="0.78" RadiusY="0.72">
                                 <GradientStop x:Name="GlowPrimaryCore" Color="#724A90E2" Offset="0" />
@@ -361,7 +380,13 @@
                             </RadialGradientBrush>
                         </Rectangle.Fill>
                     </Rectangle>
-                    <Rectangle>
+                    <Rectangle x:Name="GlowSecondaryRect" RenderTransformOrigin="0.18,0.84">
+                        <Rectangle.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="GlowSecondaryScale" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="GlowSecondaryTranslate" X="0" Y="0" />
+                            </TransformGroup>
+                        </Rectangle.RenderTransform>
                         <Rectangle.Fill>
                             <RadialGradientBrush Center="0.14,0.88" GradientOrigin="0.14,0.88" RadiusX="0.72" RadiusY="0.66">
                                 <GradientStop x:Name="GlowSecondaryCore" Color="#52E0B866" Offset="0" />
@@ -376,27 +401,13 @@
                     <Grid.RenderTransform>
                         <TranslateTransform x:Name="ContentSlideTransform" Y="0" />
                     </Grid.RenderTransform>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <ui:InfoBar Grid.Row="0" IsOpen="{Binding IsInfoOpen, Mode=TwoWay}"
-                                Title="{Binding InfoTitle}" Message="{Binding InfoMessage}" Severity="{Binding InfoSeverity}"
-                                Margin="0,0,0,12">
-                        <ui:Button Content="撤销"
-                                   Appearance="Primary"
-                                   Padding="10,4"
-                                   Margin="0,6,0,0"
-                                   Visibility="{Binding CanUndoRemoveTarget, Converter={StaticResource BoolToVis}}"
-                                   Command="{Binding UndoRemoveTargetCommand}" />
-                    </ui:InfoBar>
 
                     <!-- TAB 0: Game Workspace -->
-                    <ScrollViewer Grid.Row="1" Visibility="{Binding IsWorkspaceTab, Converter={StaticResource BoolToVis}}" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Visibility="{Binding IsWorkspaceTab, Converter={StaticResource BoolToVis}}" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <!-- Hero Status Card (soft rounded 16px corners) -->
-                            <Border CornerRadius="16" Margin="0,0,0,16" BorderThickness="1"
+                            <!-- Hero Status Card (soft rounded 16px corners + specular sheen sweep) -->
+                            <Border x:Name="HeroCardBorder" CornerRadius="16" Margin="0,0,0,16" BorderThickness="1"
+                                    ClipToBounds="True"
                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                                 <Grid>
@@ -408,6 +419,25 @@
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
+                                    <!-- Diagonal Specular Sheen Sweep Overlay -->
+                                    <Rectangle x:Name="HeroSheenRect" Width="220" HorizontalAlignment="Left"
+                                               Opacity="0" IsHitTestVisible="False">
+                                        <Rectangle.RenderTransform>
+                                            <TransformGroup>
+                                                <SkewTransform AngleX="-24" />
+                                                <TranslateTransform x:Name="HeroSheenTranslate" X="-240" />
+                                            </TransformGroup>
+                                        </Rectangle.RenderTransform>
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#00FFFFFF" Offset="0" />
+                                                <GradientStop x:Name="HeroSheenAccentL" Color="#485B9AE8" Offset="0.28" />
+                                                <GradientStop Color="#B8FFFFFF" Offset="0.5" />
+                                                <GradientStop x:Name="HeroSheenAccentR" Color="#485B9AE8" Offset="0.72" />
+                                                <GradientStop Color="#00FFFFFF" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
                                     <Grid Margin="22">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -428,9 +458,19 @@
                                             <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding SelectedGame.DisplayName}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <Border CornerRadius="12" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                    <Border x:Name="StatusPillBorder" CornerRadius="12" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
                                                             Background="{Binding StatusPillColor, Converter={StaticResource HexToBrush}}">
-                                                        <TextBlock Text="{Binding StatusPillText}" FontSize="11.5" FontWeight="SemiBold" Foreground="White" />
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Grid Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                <Ellipse x:Name="StatusDotRing" Width="6" Height="6" Fill="White" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                                                    <Ellipse.RenderTransform>
+                                                                        <ScaleTransform x:Name="StatusDotRingScale" ScaleX="1" ScaleY="1" />
+                                                                    </Ellipse.RenderTransform>
+                                                                </Ellipse>
+                                                                <Ellipse Width="6" Height="6" Fill="White" Opacity="0.95" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding StatusPillText}" FontSize="11.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                                                        </StackPanel>
                                                     </Border>
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding GameExePath, TargetNullValue='尚未配置游戏主程序路径'}"
@@ -484,7 +524,7 @@
                             </Border>
 
                             <!-- Profile Preset + Launch Mode Card -->
-                            <ui:Card Padding="18,14" Margin="0,0,0,14">
+                            <ui:Card x:Name="ProfileModeCard" Padding="18,14" Margin="0,0,0,14">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
@@ -541,7 +581,7 @@
                             </ui:Card>
 
                             <!-- Visual Launch Pipeline Card (Live Drag-and-Reorder + Pill Toggle + Discover Tools) -->
-                            <ui:Card Padding="18,16">
+                            <ui:Card x:Name="PipelineCard" Padding="18,16">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
@@ -579,6 +619,8 @@
                                                         CornerRadius="12"
                                                         Opacity="{Binding RowOpacity}"
                                                         PreviewMouseLeftButtonDown="OnTargetPreviewMouseDown"
+                                                        MouseEnter="OnTargetCardMouseEnter"
+                                                        MouseLeave="OnTargetCardMouseLeave"
                                                         Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                                                         BorderThickness="1"
                                                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
@@ -645,7 +687,7 @@
                                                             <Border CornerRadius="10" Padding="8,4" Margin="6,0,0,0" VerticalAlignment="Center"
                                                                     Background="#208492A6" BorderBrush="#4A8492A6" BorderThickness="1"
                                                                     Visibility="{Binding HasCustomWindowStyle, Converter={StaticResource BoolToVis}}"
-                                                                    ToolTip="启动窗口方式">
+                                                                    ToolTip="{Binding WindowStyleTooltip}">
                                                                 <TextBlock Text="{Binding WindowStyleBadgeText}" FontSize="11" FontWeight="SemiBold" Foreground="#8492A6" />
                                                             </Border>
                                                             <Border CornerRadius="10" Padding="8,4" Margin="6,0,0,0" VerticalAlignment="Center"
@@ -707,17 +749,51 @@
                     </ScrollViewer>
 
                     <!-- TAB 1: Self-Check & Diagnostics -->
-                    <local:DiagnosticsView Grid.Row="1" DataContext="{Binding Diagnostics}"
+                    <local:DiagnosticsView DataContext="{Binding Diagnostics}"
                                            Visibility="{Binding DataContext.IsDiagnosticsTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
 
                     <!-- TAB 2: Global Settings & Updates -->
-                    <local:SettingsView Grid.Row="1" DataContext="{Binding Settings}"
+                    <local:SettingsView DataContext="{Binding Settings}"
                                         Visibility="{Binding DataContext.IsSettingsTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
 
                     <!-- TAB 3: Launch History Timeline -->
-                    <local:HistoryView Grid.Row="1" DataContext="{Binding History}"
+                    <local:HistoryView DataContext="{Binding History}"
                                        Visibility="{Binding DataContext.IsHistoryTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
                 </Grid>
+
+                <!-- Floating Top-Layer Toast Notification (higher Z-layer, animated enter & exit, never shifts layout) -->
+                <Border x:Name="FloatingToastContainer"
+                        Panel.ZIndex="90"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="24,14,24,0"
+                        MaxWidth="460"
+                        CornerRadius="12"
+                        Background="{DynamicResource ApplicationBackgroundBrush}"
+                        Visibility="Collapsed"
+                        RenderTransformOrigin="0.5,0">
+                    <Border.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="ToastScale" ScaleX="1" ScaleY="1" />
+                            <TranslateTransform x:Name="ToastTranslate" Y="0" />
+                        </TransformGroup>
+                    </Border.RenderTransform>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.32" Color="#000000" />
+                    </Border.Effect>
+                    <ui:InfoBar x:Name="MainInfoBar"
+                                IsOpen="{Binding IsInfoOpen, Mode=TwoWay}"
+                                Title="{Binding InfoTitle}"
+                                Message="{Binding InfoMessage}"
+                                Severity="{Binding InfoSeverity}">
+                        <ui:Button Content="撤销"
+                                   Appearance="Primary"
+                                   Padding="10,4"
+                                   Margin="0,6,0,0"
+                                   Visibility="{Binding CanUndoRemoveTarget, Converter={StaticResource BoolToVis}}"
+                                   Command="{Binding UndoRemoveTargetCommand}" />
+                    </ui:InfoBar>
+                </Border>
             </Grid>
         </Grid>
 

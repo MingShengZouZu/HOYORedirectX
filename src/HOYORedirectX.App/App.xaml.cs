@@ -74,6 +74,7 @@ public sealed partial class App : System.Windows.Application, IDisposable
         ConfigService configService = _services.GetRequiredService<ConfigService>();
         ApplyTheme(configService.Data.ThemeMode);
         LocalizationService.Apply(configService.Data.Language);
+        MotionHelper.InstallGlobalBehaviors();
 
         MainWindow mainWindow = _services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;

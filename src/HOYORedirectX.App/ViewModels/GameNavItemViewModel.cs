@@ -83,8 +83,10 @@ public partial class TargetItemViewModel : ObservableObject
     {
         TargetWindowStyle.Minimized => "最小化",
         TargetWindowStyle.Hidden => "隐藏",
+        TargetWindowStyle.Stealth => "隐身",
         _ => ""
     };
+    public string WindowStyleTooltip => LaunchTarget.DescribeWindowStyle(WindowStyle);
 
     public string TimingLabel => Timing switch
     {
@@ -174,6 +176,7 @@ public partial class TargetItemViewModel : ObservableObject
         OnPropertyChanged(nameof(IsLocalFileTarget));
         OnPropertyChanged(nameof(HasCustomWindowStyle));
         OnPropertyChanged(nameof(WindowStyleBadgeText));
+        OnPropertyChanged(nameof(WindowStyleTooltip));
         OnPropertyChanged(nameof(TimingLabel));
         OnPropertyChanged(nameof(TimingColor));
         OnPropertyChanged(nameof(HasArgs));

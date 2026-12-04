@@ -92,6 +92,8 @@
     <sys:String x:Key="HelpLaunchModeDesc">设置最后由谁来开游戏。一般选「自动」就行；如果第三方工具只是辅助、不会自己开游戏，选「本工具」；如果全靠第三方启动器开游戏，选「第三方启动器」。</sys:String>
     <sys:String x:Key="HelpPipelineTitle">启动工具列表</sys:String>
     <sys:String x:Key="HelpPipelineDesc">按从上到下的顺序运行已启用的工具。点左边的状态按钮可以单独开关，按住卡片上下拖能改顺序，点编辑可以设延迟和游戏退出自动关闭。</sys:String>
+    <sys:String x:Key="HelpWindowStyleTitle">启动窗口方式（四种模式区别）</sys:String>
+    <sys:String x:Key="HelpWindowStyleDesc">「默认窗口」正常打开；「最小化启动」缩到任务栏，适合普通桌面工具；「隐藏窗口」不建可见窗口，专治 .bat / .ps1 和命令行黑框；「隐身启动（进托盘）」适合自带托盘的图形启动器或协议 URI，启动时透明隐藏，游戏起来后自动收进托盘。新增目标时会按文件类型自动推荐。</sys:String>
     <sys:String x:Key="HelpShortcutTitle">免注册表快捷方式</sys:String>
     <sys:String x:Key="HelpShortcutDesc">在桌面建一个快捷方式，不改系统注册表，双击它就能直接按当前配置启动游戏。</sys:String>
     <sys:String x:Key="HelpDiscoverTitle">一键识别工具</sys:String>

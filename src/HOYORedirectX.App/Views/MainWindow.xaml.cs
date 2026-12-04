@@ -61,12 +61,25 @@ public partial class MainWindow : FluentWindow
         {
             bool minimized = WindowState == WindowState.Minimized;
             _vm.SetWindowMinimized(minimized);
+            if (minimized)
+            {
+                StopAmbientAuroraBreath();
+                StopStatusPulse();
+            }
+            else
+            {
+                StartAmbientAuroraBreath();
+                UpdateStatusPulse();
+            }
+
             if (minimized && _vm.MinimizeToTray)
             {
                 _tray.SetVisible(true, $"HOYORedirectX · {_vm.SelectedGame?.DisplayName}");
                 Hide();
             }
         };
+
+        SizeChanged += (_, _) => UpdateLiquidNavPill(animate: false);
 
         Closed += (_, _) =>
         {
@@ -79,6 +92,14 @@ public partial class MainWindow : FluentWindow
         {
             SidebarBorder.Width = _vm.SidebarWidth;
             ApplyAmbientGlow(_vm.SelectedGame, animate: false);
+            StartAmbientAuroraBreath();
+            UpdateStatusPulse();
+            if (_vm.IsInfoOpen) AnimateInfoBarEntrance();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+            {
+                UpdateLiquidNavPill(animate: false);
+                PlayHeroSheen();
+            });
         };
     }
 
@@ -131,6 +152,10 @@ public partial class MainWindow : FluentWindow
         Activate();
         Topmost = true;
         Topmost = false;
+        StartAmbientAuroraBreath();
+        UpdateStatusPulse();
+        if (Content is FrameworkElement root)
+            MotionHelper.PlayWindowPopIn(root, fromScale: 0.975, fromY: 10, durationMs: 220);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -142,11 +167,30 @@ public partial class MainWindow : FluentWindow
         else if (e.PropertyName == nameof(MainViewModel.SelectedGame))
         {
             ApplyAmbientGlow(_vm.SelectedGame, animate: true);
+            UpdateLiquidNavPill(animate: true);
             PlayContentTransition();
+            PlayHeroSheen();
         }
         else if (e.PropertyName == nameof(MainViewModel.ActiveTabIndex))
         {
+            UpdateLiquidNavPill(animate: true);
             PlayContentTransition();
+        }
+        else if (e.PropertyName == nameof(MainViewModel.IsRedirectEnabled))
+        {
+            UpdateStatusPulse();
+            MotionHelper.PlayPop(StatusPillBorder);
+            if (_vm.IsRedirectEnabled)
+                PlayHeroSheen();
+        }
+        else if (e.PropertyName == nameof(MainViewModel.IsHandoffActive))
+        {
+            UpdateStatusPulse();
+        }
+        else if (e.PropertyName == nameof(MainViewModel.IsInfoOpen))
+        {
+            if (_vm.IsInfoOpen) AnimateInfoBarEntrance();
+            else AnimateInfoBarExit();
         }
     }
 
@@ -155,18 +199,264 @@ public partial class MainWindow : FluentWindow
         var anim = new DoubleAnimation
         {
             To = targetWidth,
-            Duration = TimeSpan.FromMilliseconds(220),
-            EasingFunction = EaseOut
+            Duration = TimeSpan.FromMilliseconds(280),
+            EasingFunction = MotionHelper.SmoothOut
         };
         SidebarBorder.BeginAnimation(WidthProperty, anim);
     }
 
     private void PlayContentTransition()
     {
-        var fade = new DoubleAnimation { From = 0.45, To = 1.0, Duration = TimeSpan.FromMilliseconds(180), EasingFunction = EaseOut };
-        var slide = new DoubleAnimation { From = 10, To = 0, Duration = TimeSpan.FromMilliseconds(180), EasingFunction = EaseOut };
+        if (_vm.IsWorkspaceTab)
+        {
+            PlayStaggeredWorkspaceEntrance();
+            return;
+        }
+
+        if (!MotionHelper.IsMotionEnabled) return;
+        var fade = new DoubleAnimation { From = 0.0, To = 1.0, Duration = TimeSpan.FromMilliseconds(260), EasingFunction = MotionHelper.CubicOut };
+        var slide = new DoubleAnimation { From = 24, To = 0, Duration = TimeSpan.FromMilliseconds(320), EasingFunction = MotionHelper.SmoothOut };
         ContentHost.BeginAnimation(OpacityProperty, fade);
         ContentSlideTransform.BeginAnimation(TranslateTransform.YProperty, slide);
+    }
+
+    private void PlayStaggeredWorkspaceEntrance()
+    {
+        if (!MotionHelper.IsMotionEnabled) return;
+        MotionHelper.PlayStaggeredEntrance(HeroCardBorder, delayMs: 0, fromY: 14, durationMs: 240);
+        MotionHelper.PlayStaggeredEntrance(ProfileModeCard, delayMs: 40, fromY: 16, durationMs: 250);
+        MotionHelper.PlayStaggeredEntrance(PipelineCard, delayMs: 80, fromY: 18, durationMs: 260);
+
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            int count = Math.Min(_vm.Targets.Count, 6);
+            for (int i = 0; i < count; i++)
+            {
+                if (PipelineItemsControl.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
+                    MotionHelper.PlayStaggeredEntrance(container, delayMs: 105 + i * 32, fromY: 12, durationMs: 220);
+            }
+        });
+    }
+
+    private void PlayHeroSheen()
+    {
+        double w = HeroCardBorder.ActualWidth > 0 ? HeroCardBorder.ActualWidth : 680;
+        MotionHelper.PlaySheenSweep(HeroSheenRect, HeroSheenTranslate, w);
+    }
+
+    private void AnimateInfoBarEntrance()
+    {
+        FloatingToastContainer.Visibility = Visibility.Visible;
+        FloatingToastContainer.IsHitTestVisible = true;
+        if (!MotionHelper.IsMotionEnabled)
+        {
+            FloatingToastContainer.Opacity = 1;
+            ToastScale.ScaleX = 1;
+            ToastScale.ScaleY = 1;
+            ToastTranslate.Y = 0;
+            return;
+        }
+
+        FloatingToastContainer.Opacity = 1;
+        ToastScale.ScaleX = 1;
+        ToastScale.ScaleY = 1;
+        ToastTranslate.Y = 0;
+
+        var dur = TimeSpan.FromMilliseconds(230);
+        FloatingToastContainer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = MotionHelper.CubicOut, FillBehavior = FillBehavior.Stop });
+        ToastScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1.0, dur) { EasingFunction = MotionHelper.SmoothOut, FillBehavior = FillBehavior.Stop });
+        ToastScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1.0, dur) { EasingFunction = MotionHelper.SmoothOut, FillBehavior = FillBehavior.Stop });
+        ToastTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-18, 0, dur) { EasingFunction = MotionHelper.SmoothOut, FillBehavior = FillBehavior.Stop });
+    }
+
+    private void AnimateInfoBarExit()
+    {
+        if (FloatingToastContainer.Visibility != Visibility.Visible) return;
+        FloatingToastContainer.IsHitTestVisible = false;
+        if (!MotionHelper.IsMotionEnabled)
+        {
+            FloatingToastContainer.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var dur = TimeSpan.FromMilliseconds(170);
+        var fade = new DoubleAnimation(0, dur) { EasingFunction = MotionHelper.CubicOut };
+        fade.Completed += (_, _) =>
+        {
+            if (!_vm.IsInfoOpen)
+                FloatingToastContainer.Visibility = Visibility.Collapsed;
+        };
+        FloatingToastContainer.BeginAnimation(OpacityProperty, fade);
+        ToastScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, dur) { EasingFunction = MotionHelper.CubicOut });
+        ToastScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, dur) { EasingFunction = MotionHelper.CubicOut });
+        ToastTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-14, dur) { EasingFunction = MotionHelper.CubicOut });
+    }
+
+    private void StartAmbientAuroraBreath()
+    {
+        if (!MotionHelper.IsMotionEnabled) return;
+
+        // Stationary bounding box + gentle opacity breath only (never shifts rectangle edges)
+        GlowPrimaryRect.BeginAnimation(OpacityProperty, new DoubleAnimation(0.76, 1.0, TimeSpan.FromSeconds(6.5))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = MotionHelper.SineInOut
+        });
+        GlowSecondaryRect.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, 0.72, TimeSpan.FromSeconds(8.0))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = MotionHelper.SineInOut
+        });
+    }
+
+    private void StopAmbientAuroraBreath()
+    {
+        GlowPrimaryRect.BeginAnimation(OpacityProperty, null);
+        GlowSecondaryRect.BeginAnimation(OpacityProperty, null);
+        GlowPrimaryRect.Opacity = 1.0;
+        GlowSecondaryRect.Opacity = 1.0;
+    }
+
+    private void UpdateStatusPulse()
+    {
+        if (!MotionHelper.IsMotionEnabled || (!_vm.IsRedirectEnabled && !_vm.IsHandoffActive))
+        {
+            StopStatusPulse();
+            return;
+        }
+
+        var period = TimeSpan.FromMilliseconds(_vm.IsHandoffActive ? 800 : 1650);
+        var scaleAnim = new DoubleAnimation(1.0, 2.8, period)
+        {
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = MotionHelper.CubicOut
+        };
+        var opacityAnim = new DoubleAnimation(0.92, 0.0, period)
+        {
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = MotionHelper.CubicOut
+        };
+
+        StatusDotRingScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
+        StatusDotRingScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
+        StatusDotRing.BeginAnimation(OpacityProperty, opacityAnim);
+    }
+
+    private void StopStatusPulse()
+    {
+        StatusDotRingScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        StatusDotRingScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        StatusDotRing.BeginAnimation(OpacityProperty, null);
+        StatusDotRing.Opacity = 0;
+        StatusDotRingScale.ScaleX = 1;
+        StatusDotRingScale.ScaleY = 1;
+    }
+
+    private void OnGamesScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_vm.IsWorkspaceTab)
+            UpdateLiquidNavPill(animate: false);
+    }
+
+    private void UpdateLiquidNavPill(bool animate)
+    {
+        FrameworkElement? target = null;
+        System.Windows.Media.Color accentColor = ParseAccentOrDefault(_vm.SelectedGame?.AccentHex).Primary;
+
+        if (_vm.ActiveTabIndex == 0 && _vm.SelectedGame is not null)
+        {
+            int idx = _vm.Games.IndexOf(_vm.SelectedGame);
+            if (idx >= 0)
+                target = GamesItemsControl.ItemContainerGenerator.ContainerFromIndex(idx) as FrameworkElement;
+        }
+        else if (_vm.ActiveTabIndex == 1)
+        {
+            target = NavDiagButton;
+        }
+        else if (_vm.ActiveTabIndex == 2)
+        {
+            target = NavSettingsButton;
+        }
+        else if (_vm.ActiveTabIndex == 3)
+        {
+            target = NavHistoryButton;
+        }
+
+        if (target is null || target.ActualHeight <= 0)
+        {
+            LiquidNavPill.Opacity = 0;
+            if (animate)
+            {
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+                    UpdateLiquidNavPill(animate: false));
+            }
+            return;
+        }
+
+        System.Windows.Point pt = target.TranslatePoint(new System.Windows.Point(0, target.ActualHeight / 2.0), SidebarInnerGrid);
+        double destY = pt.Y - (LiquidNavPill.Height / 2.0);
+        // Subtract bottom margin offset on game items (Margin="0,0,0,6")
+        if (_vm.ActiveTabIndex == 0)
+            destY -= 3.0;
+
+        if (!animate || !MotionHelper.IsMotionEnabled || LiquidNavPill.Opacity < 0.1)
+        {
+            LiquidPillTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            LiquidPillTranslate.Y = destY;
+            LiquidPillScale.ScaleY = 1.0;
+            LiquidPillBrush.Color = accentColor;
+            LiquidPillGlow.Color = accentColor;
+            LiquidNavPill.Opacity = 1;
+            return;
+        }
+
+        double distance = Math.Abs(destY - LiquidPillTranslate.Y);
+        var colorDur = TimeSpan.FromMilliseconds(220);
+        LiquidPillBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(accentColor, colorDur) { EasingFunction = MotionHelper.CubicOut });
+        LiquidPillGlow.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(accentColor, colorDur) { EasingFunction = MotionHelper.CubicOut });
+
+        // When crossing the large empty gap between top games and bottom nav, fade-pop cleanly
+        // instead of streaking 500px across empty sidebar space.
+        if (distance > 160)
+        {
+            LiquidPillTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            LiquidPillTranslate.Y = destY;
+            LiquidNavPill.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(170)) { EasingFunction = MotionHelper.CubicOut });
+            LiquidPillScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = MotionHelper.SoftBackOut });
+            return;
+        }
+
+        var moveDur = TimeSpan.FromMilliseconds(230);
+        LiquidPillTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(destY, moveDur)
+        {
+            EasingFunction = MotionHelper.SmoothOut
+        });
+
+        var stretch = new DoubleAnimationUsingKeyFrames();
+        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(1.38, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85)), MotionHelper.CubicOut));
+        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(moveDur), MotionHelper.SoftBackOut));
+        LiquidPillScale.BeginAnimation(ScaleTransform.ScaleYProperty, stretch);
+        LiquidNavPill.Opacity = 1;
+    }
+
+    private void OnTargetCardMouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_isDraggingTarget || !MotionHelper.IsMotionEnabled || sender is not Border card) return;
+        if (card.RenderTransform is TranslateTransform tt && !tt.IsFrozen)
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-1.5, TimeSpan.FromMilliseconds(120)) { EasingFunction = MotionHelper.CubicOut });
+        if (TryFindResource("SubtleFillColorTertiaryBrush") is System.Windows.Media.Brush hoverBg)
+            card.Background = hoverBg;
+    }
+
+    private void OnTargetCardMouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_isDraggingTarget || sender is not Border card) return;
+        if (MotionHelper.IsMotionEnabled && card.RenderTransform is TranslateTransform tt && !tt.IsFrozen)
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = MotionHelper.CubicOut });
+        if (TryFindResource("SubtleFillColorSecondaryBrush") is System.Windows.Media.Brush defBg)
+            card.Background = defBg;
     }
 
     private void ApplyAmbientGlow(GameNavItemViewModel? game, bool animate)
@@ -183,6 +473,7 @@ public partial class MainWindow : FluentWindow
         var sCore = System.Windows.Media.Color.FromArgb(0x3E, sBase.R, sBase.G, sBase.B);
         var sMid  = System.Windows.Media.Color.FromArgb(0x16, sBase.R, sBase.G, sBase.B);
         var hero  = System.Windows.Media.Color.FromArgb(0x2C, pBase.R, pBase.G, pBase.B);
+        var sheen = System.Windows.Media.Color.FromArgb(0x52, pBase.R, pBase.G, pBase.B);
 
         if (!animate)
         {
@@ -191,15 +482,19 @@ public partial class MainWindow : FluentWindow
             GlowSecondaryCore.Color = sCore;
             GlowSecondaryMid.Color = sMid;
             HeroWashStart.Color = hero;
+            HeroSheenAccentL.Color = sheen;
+            HeroSheenAccentR.Color = sheen;
             return;
         }
 
-        var dur = TimeSpan.FromMilliseconds(320);
+        var dur = TimeSpan.FromMilliseconds(380);
         GlowPrimaryCore.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(pCore, dur) { EasingFunction = EaseOut });
         GlowPrimaryMid.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(pMid, dur) { EasingFunction = EaseOut });
         GlowSecondaryCore.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(sCore, dur) { EasingFunction = EaseOut });
         GlowSecondaryMid.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(sMid, dur) { EasingFunction = EaseOut });
         HeroWashStart.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(hero, dur) { EasingFunction = EaseOut });
+        HeroSheenAccentL.Color = sheen;
+        HeroSheenAccentR.Color = sheen;
     }
 
     private static (System.Windows.Media.Color Primary, System.Windows.Media.Color Secondary) ParseAccentOrDefault(string? hex)
@@ -295,6 +590,8 @@ public partial class MainWindow : FluentWindow
 
         _isDraggingTarget = true;
         _dragCandidate.IsBeingDragged = true;
+        if (_dragSourceCard.RenderTransform is TranslateTransform dragTt && !dragTt.IsFrozen)
+            dragTt.BeginAnimation(TranslateTransform.YProperty, null);
 
         double cardWidth = _dragSourceCard.ActualWidth;
         double cardHeight = _dragSourceCard.ActualHeight;

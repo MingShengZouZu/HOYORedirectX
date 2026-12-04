@@ -92,6 +92,8 @@
     <sys:String x:Key="HelpLaunchModeDesc">Controls what starts the game executable: Auto hands off to an enabled Before-Game target if present; Built-in always starts the game directly; Third-Party Launcher lets your pre-launch tool start it.</sys:String>
     <sys:String x:Key="HelpPipelineTitle">Launch Target Pipeline</sys:String>
     <sys:String x:Key="HelpPipelineDesc">Runs enabled companion tools in order. Toggle items with the pill button, hold and drag cards to reorder live, or edit each item to configure startup delay and auto-close when the game exits.</sys:String>
+    <sys:String x:Key="HelpWindowStyleTitle">Target Window Styles</sys:String>
+    <sys:String x:Key="HelpWindowStyleDesc">Normal opens as-is; Minimized starts to taskbar for standard desktop apps; Hidden suppresses console windows for .bat/.ps1/CLI tools; Stealth (Tray) transparently hides tray-capable GUI launchers or URI targets and folds them into the tray once the game starts. New targets auto-recommend the best mode.</sys:String>
     <sys:String x:Key="HelpShortcutTitle">No-IFEO Desktop Shortcut</sys:String>
     <sys:String x:Key="HelpShortcutDesc">Creates a desktop shortcut that runs your pipeline directly without touching the Windows registry—ideal if you prefer not to enable global interception.</sys:String>
     <sys:String x:Key="HelpDiscoverTitle">Discover Tools</sys:String>

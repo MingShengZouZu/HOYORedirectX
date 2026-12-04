@@ -9,7 +9,8 @@ public sealed record DiscoveredTool(
     string Path,
     TargetTiming SuggestedTiming,
     int SuggestedDelaySec,
-    string Description);
+    string Description,
+    TargetWindowStyle SuggestedWindowStyle = TargetWindowStyle.Normal);
 
 /// <summary>
 /// Auto-discovers popular community tools for 1-click target pipeline insertion,
@@ -36,7 +37,14 @@ public static class KnownToolsDetector
         // 1. Snap Hutao (URI protocol — Genshin CN only)
         if (MatchesGame(GameCatalog.GenshinId) && PathLocator.UriTargetInstalled("hutao://launch/", out _))
         {
-            TryAdd(new(GameCatalog.GenshinId, "Snap Hutao (协议直启)", "hutao://launch/", TargetTiming.BeforeGame, 0, "通过 hutao://launch/ 协议启动原神"));
+            TryAdd(new(
+                GameCatalog.GenshinId,
+                "Snap Hutao (协议直启)",
+                "hutao://launch/",
+                TargetTiming.BeforeGame,
+                0,
+                "通过 hutao://launch/ 隐身启动原神，游戏起来后自动收进托盘",
+                TargetWindowStyle.Stealth));
         }
 
         // 2. Built-in + user custom tool rules (each strictly bound to its target game)

@@ -298,6 +298,7 @@ public sealed class CoreTests : IDisposable
         var svc = new ConfigService(_tempDir);
         GameConfigData gc = svc.Data.GetOrCreateGame(GameCatalog.StarRailId);
         LaunchProfilePreset preset = gc.EnsureActiveProfile();
+        preset.Targets.Clear();
         preset.Targets.Add(new TargetEntry
         {
             Path = @"D:\Tools\Companion.exe",
@@ -327,6 +328,7 @@ public sealed class CoreTests : IDisposable
         svc.Data.SuspendedGameIds = [GameCatalog.GenshinId, GameCatalog.StarRailId];
         GameConfigData gc = svc.Data.GetOrCreateGame(GameCatalog.ZenlessId);
         LaunchProfilePreset preset = gc.EnsureActiveProfile();
+        preset.Targets.Clear();
         preset.Targets.Add(new TargetEntry
         {
             Path = @"D:\Tools\SilentHelper.exe",
@@ -373,5 +375,65 @@ public sealed class CoreTests : IDisposable
 
         List<DiscoveredTool> hsrFound = KnownToolsDetector.Discover(GameCatalog.StarRailId, rules);
         Assert.DoesNotContain(hsrFound, t => string.Equals(t.Path, fakeExe, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TargetWindowStyle_Stealth_PersistsAndResolvesProcessName()
+    {
+        var svc = new ConfigService(_tempDir);
+        GameConfigData gc = svc.Data.GetOrCreateGame(GameCatalog.GenshinId);
+        LaunchProfilePreset preset = gc.EnsureActiveProfile();
+        preset.Targets.Clear();
+        preset.Targets.Add(new TargetEntry
+        {
+            Path = "hutao://launch/",
+            EffectiveTiming = TargetTiming.BeforeGame,
+            WindowStyle = TargetWindowStyle.Stealth,
+            Enabled = true
+        });
+        preset.TargetsCustomized = true;
+        svc.Save();
+
+        var reloaded = new ConfigService(_tempDir);
+        reloaded.Load();
+        LaunchProfilePreset p2 = reloaded.Data.GetOrCreateGame(GameCatalog.GenshinId).EnsureActiveProfile();
+        Assert.Equal(TargetWindowStyle.Stealth, p2.Targets[0].WindowStyle);
+
+        Assert.Equal("MyLauncher", PathLocator.ResolveTargetProcessName(@"C:\Tools\MyLauncher.exe"));
+        Assert.Null(PathLocator.ResolveTargetProcessName("nonexistent-scheme-xyz://launch/"));
+        Assert.Null(PathLocator.ResolveTargetProcessName(""));
+    }
+
+    [Fact]
+    public void LaunchTarget_RecommendWindowStyle_DetectsUriScriptsConsoleAndGui()
+    {
+        Assert.Equal(TargetWindowStyle.Stealth, LaunchTarget.RecommendWindowStyle("hutao://launch/").Style);
+        Assert.Equal(TargetWindowStyle.Hidden, LaunchTarget.RecommendWindowStyle(@"C:\Scripts\prep.bat").Style);
+        Assert.Equal(TargetWindowStyle.Hidden, LaunchTarget.RecommendWindowStyle(@"C:\Scripts\prep.ps1").Style);
+        Assert.Equal(TargetWindowStyle.Stealth, LaunchTarget.RecommendWindowStyle(@"C:\Apps\Snap.Hutao.Remastered.exe").Style);
+        Assert.Equal(TargetWindowStyle.Normal, LaunchTarget.RecommendWindowStyle(@"C:\Tools\BetterGI.exe").Style);
+
+        string cmdPath = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        if (File.Exists(cmdPath))
+        {
+            Assert.True(LaunchTarget.IsConsoleExecutable(cmdPath));
+            Assert.Equal(TargetWindowStyle.Hidden, LaunchTarget.RecommendWindowStyle(cmdPath).Style);
+        }
+
+        string notepadPath = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+        if (File.Exists(notepadPath))
+        {
+            Assert.False(LaunchTarget.IsConsoleExecutable(notepadPath));
+            Assert.Equal(TargetWindowStyle.Normal, LaunchTarget.RecommendWindowStyle(notepadPath).Style);
+        }
+
+        foreach (TargetWindowStyle style in Enum.GetValues<TargetWindowStyle>())
+            Assert.False(string.IsNullOrWhiteSpace(LaunchTarget.DescribeWindowStyle(style)));
+
+        // Fresh Genshin default profile should auto-assign Stealth for hutao://launch/
+        var freshCfg = new GameConfigData();
+        LaunchProfilePreset def = freshCfg.EnsureActiveProfile(GameCatalog.Default.DefaultTarget);
+        Assert.Single(def.Targets);
+        Assert.Equal(TargetWindowStyle.Stealth, def.Targets[0].WindowStyle);
     }
 }

@@ -60,7 +60,13 @@ public sealed class GameConfigData
             };
             if (!initial.TargetsCustomized && initial.Targets.Count == 0 && !string.IsNullOrEmpty(defaultTarget))
             {
-                initial.Targets.Add(new TargetEntry { Path = defaultTarget, Enabled = true, Timing = TargetTiming.BeforeGame });
+                initial.Targets.Add(new TargetEntry
+                {
+                    Path = defaultTarget,
+                    Enabled = true,
+                    Timing = TargetTiming.BeforeGame,
+                    WindowStyle = LaunchTarget.RecommendWindowStyle(defaultTarget).Style
+                });
             }
             Profiles.Add(initial);
             ActiveProfileId = initial.Id;

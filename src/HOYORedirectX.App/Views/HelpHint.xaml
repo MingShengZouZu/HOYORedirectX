@@ -11,15 +11,9 @@
                 Padding="0"
                 Cursor="Hand"
                 FocusVisualStyle="{x:Null}"
+                MouseEnter="OnHoverEnter"
+                MouseLeave="OnHoverLeave"
                 Click="OnHintClick">
-            <Button.ToolTip>
-                <ToolTip MaxWidth="300">
-                    <StackPanel>
-                        <TextBlock Text="{Binding Title, ElementName=Root}" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,3" />
-                        <TextBlock Text="{Binding Description, ElementName=Root}" FontSize="11.5" Opacity="0.86" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ToolTip>
-            </Button.ToolTip>
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Circle"
@@ -29,7 +23,11 @@
                             BorderThickness="1"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             Background="{DynamicResource SubtleFillColorSecondaryBrush}"
-                            Opacity="0.58">
+                            Opacity="0.62"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="CircleScale" ScaleX="1" ScaleY="1" />
+                        </Border.RenderTransform>
                         <TextBlock Text="?"
                                    FontSize="11"
                                    FontWeight="SemiBold"
@@ -39,8 +37,32 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Circle" Property="Opacity" Value="0.96" />
+                            <Setter TargetName="Circle" Property="Opacity" Value="1" />
                             <Setter TargetName="Circle" Property="BorderBrush" Value="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="CircleScale" Storyboard.TargetProperty="ScaleX" To="1.12" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="CircleScale" Storyboard.TargetProperty="ScaleY" To="1.12" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="CircleScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="CircleScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -52,18 +74,29 @@
                Placement="Bottom"
                VerticalOffset="6"
                HorizontalOffset="-8"
-               StaysOpen="False"
+               StaysOpen="True"
                AllowsTransparency="True"
-               PopupAnimation="Fade">
-            <Border MaxWidth="320"
-                    Margin="6"
+               PopupAnimation="None">
+            <Border x:Name="PopupCard"
+                    MaxWidth="320"
+                    Margin="8"
                     Padding="14,12"
                     CornerRadius="12"
                     BorderThickness="1"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                    Background="{DynamicResource ApplicationBackgroundBrush}">
+                    Background="{DynamicResource ApplicationBackgroundBrush}"
+                    Opacity="0"
+                    RenderTransformOrigin="0.15,0"
+                    MouseEnter="OnHoverEnter"
+                    MouseLeave="OnHoverLeave">
+                <Border.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="PopupScale" ScaleX="0.94" ScaleY="0.94" />
+                        <TranslateTransform x:Name="PopupSlide" Y="-6" />
+                    </TransformGroup>
+                </Border.RenderTransform>
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.28" Color="#000000" />
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="5" Opacity="0.30" Color="#000000" />
                 </Border.Effect>
                 <StackPanel>
                     <TextBlock Text="{Binding Title, ElementName=Root}"

@@ -25,6 +25,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly string _stubPath;
     private readonly PeriodicTimer _pollTimer = new(TimeSpan.FromMilliseconds(1500));
     private readonly CancellationTokenSource _pollCts = new();
+    private CancellationTokenSource? _infoDismissCts;
     private bool _disposed;
     private bool _suppressCallbacks;
     private bool _isMinimized;
@@ -707,6 +708,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 Path = tool.Path,
                 EffectiveTiming = tool.SuggestedTiming,
                 DelaySeconds = tool.SuggestedDelaySec,
+                WindowStyle = tool.SuggestedWindowStyle,
                 Enabled = true
             };
             SelectedProfile.Targets.Add(entry);
@@ -995,16 +997,59 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch { return false; }
     }
 
+    partial void OnIsInfoOpenChanged(bool value)
+    {
+        if (!value)
+            CancelInfoDismissTimer();
+    }
+
+    private void CancelInfoDismissTimer()
+    {
+        try { _infoDismissCts?.Cancel(); } catch (ObjectDisposedException) { }
+        _infoDismissCts?.Dispose();
+        _infoDismissCts = null;
+    }
+
     private void ShowInfo(string title, string message, InfoBarSeverity severity)
         => ShowInfo(title, message, severity, allowUndo: false);
 
     private void ShowInfo(string title, string message, InfoBarSeverity severity, bool allowUndo)
     {
+        CancelInfoDismissTimer();
+
         InfoTitle = title;
         InfoMessage = message;
         InfoSeverity = severity;
         CanUndoRemoveTarget = allowUndo;
         IsInfoOpen = true;
+
+        // Error banners stay visible until dismissed so users never miss failure details.
+        // Undoable delete banners stay for 8s, warnings for 6s, success/info for 4s.
+        if (severity == InfoBarSeverity.Error) return;
+
+        TimeSpan delay = allowUndo
+            ? TimeSpan.FromSeconds(8)
+            : severity == InfoBarSeverity.Warning
+                ? TimeSpan.FromSeconds(6)
+                : TimeSpan.FromSeconds(4);
+
+        var cts = new CancellationTokenSource();
+        _infoDismissCts = cts;
+        _ = AutoDismissInfoAsync(delay, cts);
+    }
+
+    private async Task AutoDismissInfoAsync(TimeSpan delay, CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(delay, cts.Token);
+            if (_disposed || cts.IsCancellationRequested || !ReferenceEquals(_infoDismissCts, cts))
+                return;
+            IsInfoOpen = false;
+            CanUndoRemoveTarget = false;
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
     }
 
     public void Dispose()
@@ -1012,6 +1057,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_disposed) return;
         _disposed = true;
         LocalizationService.LanguageChanged -= OnLanguageChanged;
+        CancelInfoDismissTimer();
         try { _pollCts.Cancel(); } catch (ObjectDisposedException) { }
         _pollTimer.Dispose();
         _pollCts.Dispose();
