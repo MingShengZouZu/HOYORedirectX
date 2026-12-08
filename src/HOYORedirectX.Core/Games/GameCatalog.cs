@@ -129,7 +129,7 @@ public static class GameCatalog
 
     private static readonly GameProfile[] BuiltInItems =
     [
-        new(GenshinId, "原神", "YuanShen.exe", "hutao://launch/", "#5B9AE8", "Assets/games/hk4e_cn.png"),
+        new(GenshinId, "原神", "YuanShen.exe", "", "#5B9AE8", "Assets/games/hk4e_cn.png"),
         new(StarRailId, "崩坏：星穹铁道", "StarRail.exe", "", "#8E7CE8", "Assets/games/hkrpg_cn.png"),
         new(ZenlessId, "绝区零", "ZenlessZoneZero.exe", "", "#E58B52", "Assets/games/nap_cn.png")
     ];
@@ -196,7 +196,7 @@ public static class LaunchTarget
 {
     private static readonly string[] ScriptExtensions = [".bat", ".cmd", ".lnk", ".ps1"];
     private static readonly string[] ConsoleScriptExtensions = [".bat", ".cmd", ".ps1"];
-    private static readonly string[] TrayLauncherHints = ["hutao", "starward", "collapse", "launcher"];
+    private static readonly string[] TrayLauncherHints = ["launcher"];
 
     public static bool IsUri(string? target)
     {

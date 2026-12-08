@@ -24,7 +24,7 @@
             <RadioButton x:Name="RadioTray" GroupName="CloseChoice" IsChecked="True" Margin="0,0,0,12">
                 <StackPanel Margin="4,0,0,0">
                     <TextBlock Text="最小化到系统托盘（推荐）" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock Text="隐藏窗口且停掉动画、几乎零占用；直接打开胡桃/Starward 等第三方启动器时会自动提前预让路，首次点启动就能正常注入。" FontSize="11.5" Opacity="0.68" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0" />
+                    <TextBlock Text="隐藏窗口且停掉动画、几乎零占用；直接打开已配置的第三方启动器时会自动提前预让路，首次点启动就能正常注入。" FontSize="11.5" Opacity="0.68" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0" />
                 </StackPanel>
             </RadioButton>
 

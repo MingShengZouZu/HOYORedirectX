@@ -34,26 +34,8 @@ public static class KnownToolsDetector
                 results.Add(item);
         }
 
-        // 1. Snap Hutao (URI protocol — Genshin CN only)
-        if (MatchesGame(GameCatalog.GenshinId) && PathLocator.UriTargetInstalled("hutao://launch/", out _))
-        {
-            TryAdd(new(
-                GameCatalog.GenshinId,
-                "Snap Hutao (协议直启)",
-                "hutao://launch/",
-                TargetTiming.BeforeGame,
-                0,
-                "通过 hutao://launch/ 隐身启动原神，游戏起来后自动收进托盘",
-                TargetWindowStyle.Stealth));
-        }
-
-        // 2. Built-in + user custom tool rules (each strictly bound to its target game)
-        var rules = new List<(string GameId, string Name, string[] Folders, string Pattern, TargetTiming Timing, int Delay, string Desc)>
-        {
-            (GameCatalog.GenshinId, "BetterGI (更好的原神)", ["BetterGI", "Tools\\BetterGI", "Games\\BetterGI"], "BetterGI.exe", TargetTiming.AfterGame, 5, "游戏启动后自动拉起 BetterGI"),
-            (GameCatalog.StarRailId, "三月七小助手", ["March7thAssistant", "March7th", "Tools\\March7thAssistant"], "March7th Assistant.exe", TargetTiming.BeforeGame, 0, "崩坏：星穹铁道自动化助手"),
-            (GameCatalog.ZenlessId, "绝区零一条龙", ["ZenlessZoneZero-OneDragon", "OneDragon", "Tools\\OneDragon"], "OneDragon*.exe", TargetTiming.BeforeGame, 0, "绝区零自动化一条龙工具")
-        };
+        // Evaluate user-defined custom tool rules (strictly bound to their target game)
+        var rules = new List<(string GameId, string Name, string[] Folders, string Pattern, TargetTiming Timing, int Delay, string Desc)>();
 
         if (customRules is not null)
         {

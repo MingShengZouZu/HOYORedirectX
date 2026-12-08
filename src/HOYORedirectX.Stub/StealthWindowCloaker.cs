@@ -302,7 +302,7 @@ internal sealed class StealthWindowCloaker : IDisposable
 
     /// <summary>
     /// Called after the game process appears: gently sends WM_CLOSE only to visible main launcher windows
-    /// while still transparent & clipped (so tray-capable apps like Snap Hutao fold straight to tray
+    /// while still transparent & clipped (so tray-capable launcher apps fold straight to tray
     /// without flashing and without touching hidden tray/helper host windows).
     /// </summary>
     public void FinishAndCloseToTray()

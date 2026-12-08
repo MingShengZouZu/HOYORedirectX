@@ -87,7 +87,7 @@
     <sys:String x:Key="HelpRedirectTitle">接管开关</sys:String>
     <sys:String x:Key="HelpRedirectDesc">打开后，在官方启动器或本程序里点启动游戏时，就会按下面配的工具顺序无缝交接（注入正常生效）；关掉就恢复原样。设好之后就算彻底退出本程序，官方启动器接管依然有效。</sys:String>
     <sys:String x:Key="HelpYieldTitle">自动让路与托盘驻留</sys:String>
-    <sys:String x:Key="HelpYieldDesc">如果平时会直接打开胡桃 / Starward 等第三方启动器点启动，建议将本程序缩到系统托盘（进托盘后动画全停、极低占用）：检测到第三方启动器窗口打开时会自动提前预让路，首次点启动就能正常注入，关闭或最小化后自动恢复。若彻底退出本程序，第三方直启首次会触发 10 分钟独立自让路，第 2 次起可正常注入；双击即启动的一键瞬时解锁器建议直接从官方启动器或本程序内启动。</sys:String>
+    <sys:String x:Key="HelpYieldDesc">如果平时会直接打开已配置的第三方启动器点启动，建议将本程序缩到系统托盘（进托盘后动画全停、极低占用）：检测到第三方启动器窗口打开时会自动提前预让路，首次点启动就能正常注入，关闭或最小化后自动恢复。若彻底退出本程序，第三方直启首次会触发 10 分钟独立自让路，第 2 次起可正常注入；双击即启动的一键瞬时工具建议直接从官方启动器或本程序内启动。</sys:String>
     <sys:String x:Key="HelpProfileTitle">情景预设</sys:String>
     <sys:String x:Key="HelpProfileDesc">可以给同一个游戏存几套不同的配置（比如一套带工具、一套纯原版），想用哪套直接下拉切换。</sys:String>
     <sys:String x:Key="HelpLaunchModeTitle">启动方式</sys:String>

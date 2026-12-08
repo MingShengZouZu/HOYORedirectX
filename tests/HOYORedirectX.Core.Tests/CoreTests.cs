@@ -128,9 +128,9 @@ public sealed class CoreTests : IDisposable
             "selected=hkrpg_cn",
             "hk4e_cn_exe=D:\\Games\\YuanShen.exe",
             "hk4e_cn_launch=target",
-            "hk4e_cn_target_0_path=hutao://launch/",
+            "hk4e_cn_target_0_path=launcher-tool://launch/",
             "hk4e_cn_target_0_enabled=1",
-            "hk4e_cn_target_1_path=D:\\Tools\\BetterGI.exe",
+            "hk4e_cn_target_1_path=D:\\Tools\\HelperTool.exe",
             "hk4e_cn_target_1_after=1",
             "hk4e_cn_target_1_args=--auto"
         ], Encoding.UTF8);
@@ -187,10 +187,10 @@ public sealed class CoreTests : IDisposable
     [Fact]
     public void YieldStateStore_RoundTripWorks()
     {
-        YieldStateStore.SignalForeignLaunch("Snap.Hutao", _tempDir);
+        YieldStateStore.SignalForeignLaunch("ExternalLauncher", _tempDir);
         YieldState? loaded = YieldStateStore.Load(_tempDir);
         Assert.NotNull(loaded);
-        Assert.Equal("Snap.Hutao", loaded!.ForeignParent);
+        Assert.Equal("ExternalLauncher", loaded!.ForeignParent);
         Assert.False(string.IsNullOrEmpty(loaded.EventId));
 
         YieldStateStore.Clear(_tempDir);
@@ -282,11 +282,9 @@ public sealed class CoreTests : IDisposable
     {
         List<DiscoveredTool> hsr = KnownToolsDetector.Discover(GameCatalog.StarRailId);
         Assert.All(hsr, t => Assert.Equal(GameCatalog.StarRailId, t.GameId));
-        Assert.DoesNotContain(hsr, t => t.Path.Contains("hutao", StringComparison.OrdinalIgnoreCase) || t.Path.Contains("BetterGI", StringComparison.OrdinalIgnoreCase));
 
         List<DiscoveredTool> zzz = KnownToolsDetector.Discover(GameCatalog.ZenlessId);
         Assert.All(zzz, t => Assert.Equal(GameCatalog.ZenlessId, t.GameId));
-        Assert.DoesNotContain(zzz, t => t.Path.Contains("hutao", StringComparison.OrdinalIgnoreCase) || t.Path.Contains("BetterGI", StringComparison.OrdinalIgnoreCase));
 
         List<DiscoveredTool> custom = KnownToolsDetector.Discover("custom_unknown_game");
         Assert.Empty(custom);
@@ -386,7 +384,7 @@ public sealed class CoreTests : IDisposable
         preset.Targets.Clear();
         preset.Targets.Add(new TargetEntry
         {
-            Path = "hutao://launch/",
+            Path = "launcher-tool://launch/",
             EffectiveTiming = TargetTiming.BeforeGame,
             WindowStyle = TargetWindowStyle.Stealth,
             Enabled = true
@@ -407,11 +405,11 @@ public sealed class CoreTests : IDisposable
     [Fact]
     public void LaunchTarget_RecommendWindowStyle_DetectsUriScriptsConsoleAndGui()
     {
-        Assert.Equal(TargetWindowStyle.Stealth, LaunchTarget.RecommendWindowStyle("hutao://launch/").Style);
+        Assert.Equal(TargetWindowStyle.Stealth, LaunchTarget.RecommendWindowStyle("launcher-tool://launch/").Style);
         Assert.Equal(TargetWindowStyle.Hidden, LaunchTarget.RecommendWindowStyle(@"C:\Scripts\prep.bat").Style);
         Assert.Equal(TargetWindowStyle.Hidden, LaunchTarget.RecommendWindowStyle(@"C:\Scripts\prep.ps1").Style);
-        Assert.Equal(TargetWindowStyle.Stealth, LaunchTarget.RecommendWindowStyle(@"C:\Apps\Snap.Hutao.Remastered.exe").Style);
-        Assert.Equal(TargetWindowStyle.Normal, LaunchTarget.RecommendWindowStyle(@"C:\Tools\BetterGI.exe").Style);
+        Assert.Equal(TargetWindowStyle.Stealth, LaunchTarget.RecommendWindowStyle(@"C:\Apps\DemoLauncher.exe").Style);
+        Assert.Equal(TargetWindowStyle.Normal, LaunchTarget.RecommendWindowStyle(@"C:\Tools\HelperTool.exe").Style);
 
         string cmdPath = Path.Combine(Environment.SystemDirectory, "cmd.exe");
         if (File.Exists(cmdPath))
@@ -430,9 +428,9 @@ public sealed class CoreTests : IDisposable
         foreach (TargetWindowStyle style in Enum.GetValues<TargetWindowStyle>())
             Assert.False(string.IsNullOrWhiteSpace(LaunchTarget.DescribeWindowStyle(style)));
 
-        // Fresh Genshin default profile should auto-assign Stealth for hutao://launch/
+        // Fresh default profile with a custom URI default target auto-assigns Stealth
         var freshCfg = new GameConfigData();
-        LaunchProfilePreset def = freshCfg.EnsureActiveProfile(GameCatalog.Default.DefaultTarget);
+        LaunchProfilePreset def = freshCfg.EnsureActiveProfile("launcher-tool://launch/");
         Assert.Single(def.Targets);
         Assert.Equal(TargetWindowStyle.Stealth, def.Targets[0].WindowStyle);
     }
@@ -445,7 +443,7 @@ public sealed class CoreTests : IDisposable
         Assert.False(YieldStateStore.ShouldTriggerForeignYield(shortcutMode: true, parentIsLauncher: false));
 
         YieldState selfYield = YieldStateStore.CreateSelfYieldState(
-            "Snap.Hutao.Remastered",
+            "ExternalLauncher",
             [IfeoRedirect.IfeoBase + @"\YuanShen.exe"],
             TimeSpan.FromMinutes(10));
         YieldStateStore.Save(selfYield, _tempDir);
@@ -453,19 +451,19 @@ public sealed class CoreTests : IDisposable
         YieldState? loadedSelf = YieldStateStore.Load(_tempDir);
         Assert.NotNull(loadedSelf);
         Assert.False(loadedSelf!.IsProactive);
-        Assert.Equal("Snap.Hutao.Remastered", loadedSelf.ForeignParent);
+        Assert.Equal("ExternalLauncher", loadedSelf.ForeignParent);
         Assert.Single(loadedSelf.YieldedKeys);
         Assert.True(loadedSelf.UntilUtcTicks > loadedSelf.DetectedUtcTicks);
 
         YieldState proactive = YieldStateStore.CreateProactiveYieldState(
-            "Starward",
+            "DemoLauncher",
             [IfeoRedirect.IfeoBase + @"\StarRail.exe"]);
         YieldStateStore.Save(proactive, _tempDir);
 
         YieldState? loadedProactive = YieldStateStore.Load(_tempDir);
         Assert.NotNull(loadedProactive);
         Assert.True(loadedProactive!.IsProactive);
-        Assert.Equal("Starward", loadedProactive.ProactiveProcessName);
+        Assert.Equal("DemoLauncher", loadedProactive.ProactiveProcessName);
         Assert.Equal(0, loadedProactive.UntilUtcTicks);
         Assert.Single(loadedProactive.YieldedKeys);
 
@@ -502,8 +500,6 @@ public sealed class CoreTests : IDisposable
         preset.Targets.Add(new TargetEntry { Path = @"D:\Games\Genshin\YuanShen.exe", Enabled = true, Timing = TargetTiming.BeforeGame });
 
         List<string> watched = PathLocator.CollectWatchedLauncherProcesses(cfg);
-        Assert.Contains("Snap.Hutao.Remastered", watched, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("Starward", watched, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("CustomInjector", watched, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("DisabledLauncher", watched, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("AfterHelper", watched, StringComparer.OrdinalIgnoreCase);

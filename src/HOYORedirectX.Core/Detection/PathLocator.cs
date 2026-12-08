@@ -160,16 +160,6 @@ public static class PathLocator
         }
     }
 
-    private static readonly string[] BuiltInThirdPartyLaunchers =
-    [
-        "Snap.Hutao",
-        "Snap.Hutao.Remastered",
-        "Starward",
-        "CollapseLauncher",
-        "unlockfps_nc",
-        "genshin-fps-unlock"
-    ];
-
     private static readonly HashSet<string> ExcludedProactiveProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
         "hyp", "hyphelper", "launcher", "hoyoplay",
@@ -178,10 +168,9 @@ public static class PathLocator
     };
 
     /// <summary>
-    /// Collects third-party launcher/injector process names (without .exe) that should trigger
-    /// proactive IFEO yield when opened visibly by the user: built-in well-known launchers plus
-    /// any enabled BeforeGame targets configured across games, excluding official launchers,
-    /// system shells, and the game executables themselves.
+    /// Collects user-configured third-party launcher/injector process names (without .exe) that should trigger
+    /// proactive IFEO yield when opened visibly by the user: any enabled BeforeGame targets configured across
+    /// games, excluding official launchers, system shells, and the game executables themselves.
     /// </summary>
     public static List<string> CollectWatchedLauncherProcesses(Config.AppConfigData? config)
     {
@@ -219,9 +208,6 @@ public static class PathLocator
             if (seen.Add(clean))
                 result.Add(clean);
         }
-
-        foreach (string builtIn in BuiltInThirdPartyLaunchers)
-            TryAdd(builtIn);
 
         if (config is not null)
         {
