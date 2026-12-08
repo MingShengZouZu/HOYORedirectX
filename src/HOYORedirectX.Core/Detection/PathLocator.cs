@@ -159,4 +159,88 @@ public static class PathLocator
             return null;
         }
     }
+
+    private static readonly string[] BuiltInThirdPartyLaunchers =
+    [
+        "Snap.Hutao",
+        "Snap.Hutao.Remastered",
+        "Starward",
+        "CollapseLauncher",
+        "unlockfps_nc",
+        "genshin-fps-unlock"
+    ];
+
+    private static readonly HashSet<string> ExcludedProactiveProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "hyp", "hyphelper", "launcher", "hoyoplay",
+        "HOYORedirectX", "stubw",
+        "cmd", "powershell", "pwsh", "conhost", "explorer", "wt"
+    };
+
+    /// <summary>
+    /// Collects third-party launcher/injector process names (without .exe) that should trigger
+    /// proactive IFEO yield when opened visibly by the user: built-in well-known launchers plus
+    /// any enabled BeforeGame targets configured across games, excluding official launchers,
+    /// system shells, and the game executables themselves.
+    /// </summary>
+    public static List<string> CollectWatchedLauncherProcesses(Config.AppConfigData? config)
+    {
+        var excluded = new HashSet<string>(ExcludedProactiveProcesses, StringComparer.OrdinalIgnoreCase);
+        foreach (Games.GameProfile g in Games.GameCatalog.GetAllWithCustom(config?.CustomGames))
+        {
+            string exeName = Path.GetFileNameWithoutExtension(g.ExeName);
+            if (!string.IsNullOrWhiteSpace(exeName))
+                excluded.Add(exeName);
+        }
+
+        if (config is not null)
+        {
+            foreach (Config.GameConfigData gc in config.Games.Values)
+            {
+                if (!string.IsNullOrWhiteSpace(gc.ExePath))
+                {
+                    string exeName = Path.GetFileNameWithoutExtension(gc.ExePath.Trim().Trim('"'));
+                    if (!string.IsNullOrWhiteSpace(exeName))
+                        excluded.Add(exeName);
+                }
+            }
+        }
+
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void TryAdd(string? procName)
+        {
+            if (string.IsNullOrWhiteSpace(procName)) return;
+            string clean = procName.Trim();
+            if (clean.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                clean = clean[..^4];
+            if (string.IsNullOrWhiteSpace(clean) || excluded.Contains(clean)) return;
+            if (seen.Add(clean))
+                result.Add(clean);
+        }
+
+        foreach (string builtIn in BuiltInThirdPartyLaunchers)
+            TryAdd(builtIn);
+
+        if (config is not null)
+        {
+            foreach (Config.GameConfigData gc in config.Games.Values)
+            {
+                Games.LaunchProfilePreset? active = gc.Profiles.FirstOrDefault(p =>
+                    string.Equals(p.Id, gc.ActiveProfileId, StringComparison.OrdinalIgnoreCase))
+                    ?? gc.Profiles.FirstOrDefault();
+                if (active is null) continue;
+
+                foreach (Games.TargetEntry t in active.Targets)
+                {
+                    if (t is null || !t.Enabled || string.IsNullOrWhiteSpace(t.Path)) continue;
+                    if (t.EffectiveTiming != Games.TargetTiming.BeforeGame) continue;
+                    TryAdd(ResolveTargetProcessName(t.Path));
+                }
+            }
+        }
+
+        return result;
+    }
 }

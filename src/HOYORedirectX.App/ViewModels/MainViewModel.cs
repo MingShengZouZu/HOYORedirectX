@@ -23,9 +23,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly TrayService _tray;
     private readonly YieldMonitorService _yieldMonitor;
     private readonly string _stubPath;
-    private readonly PeriodicTimer _pollTimer = new(TimeSpan.FromMilliseconds(1500));
+    private readonly PeriodicTimer _pollTimer = new(TimeSpan.FromMilliseconds(600));
     private readonly CancellationTokenSource _pollCts = new();
     private CancellationTokenSource? _infoDismissCts;
+    private List<string> _watchedLaunchersCache = [];
+    private long _watchedLaunchersCachedUtcTicks;
     private bool _disposed;
     private bool _suppressCallbacks;
     private bool _isMinimized;
@@ -72,6 +74,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isGameRunning;
     [ObservableProperty] private string _statusPillText = "";
     [ObservableProperty] private string _statusPillColor = "#6E7B8B";
+    [ObservableProperty] private string _statusPillTooltip = "";
     [ObservableProperty] private LaunchMode _selectedLaunchMode = LaunchMode.Auto;
     [ObservableProperty] private string _launchModeHint = "";
     [ObservableProperty] private bool _canRemoveSelectedGame;
@@ -106,7 +109,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _dialogs = dialogs;
         _tray = tray;
         _stubPath = Path.Combine(_config.BaseDir, AppInfo.StubExe);
-        _yieldMonitor = new YieldMonitorService(_config.BaseDir, _stubPath);
+        _yieldMonitor = new YieldMonitorService(_config.BaseDir, _stubPath, GetWatchedLauncherProcesses);
 
         History = new HistoryViewModel(_config, _dialogs, ShowInfo);
         Diagnostics = new DiagnosticsViewModel(_config, () => SelectedGame?.Id, OnExternalConfigChanged, ShowInfo);
@@ -133,7 +136,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _ = Settings.CheckUpdateCoreAsync(silentIfUpToDate: true);
     }
 
-    public void SetWindowMinimized(bool minimized) => _isMinimized = minimized;
+    public void SetWindowMinimized(bool minimized)
+    {
+        bool wasMinimized = _isMinimized;
+        _isMinimized = minimized;
+        if (wasMinimized && !minimized && !_disposed)
+            RefreshAllStatuses();
+    }
+
+    private IReadOnlyCollection<string> GetWatchedLauncherProcesses()
+    {
+        long now = DateTime.UtcNow.Ticks;
+        if (_watchedLaunchersCache.Count > 0 && now - _watchedLaunchersCachedUtcTicks < TimeSpan.FromSeconds(15).Ticks)
+            return _watchedLaunchersCache;
+
+        _watchedLaunchersCache = PathLocator.CollectWatchedLauncherProcesses(_config.Data);
+        _watchedLaunchersCachedUtcTicks = now;
+        return _watchedLaunchersCache;
+    }
 
     private void OnLanguageChanged()
     {
@@ -638,7 +658,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ResumeFromYield()
     {
-        _yieldMonitor.RestoreYieldedKeys();
+        _yieldMonitor.RestoreYieldedKeys(userInitiated: true);
         IsYielding = false;
         YieldRemainingText = "";
         ShowInfo("已结束让路", "已恢复先前暂撤的重定向键。", InfoBarSeverity.Success);
@@ -911,12 +931,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             while (await _pollTimer.WaitForNextTickAsync(_pollCts.Token).ConfigureAwait(false))
             {
-                if (_isMinimized || _disposed) continue;
+                if (_disposed) break;
+
+                // Always poll auto-yield & proactive launcher detection even when minimized or hidden to tray!
+                YieldTickResult yr = _yieldMonitor.Poll();
+
+                if (_isMinimized)
+                {
+                    if (yr.IsYielding != IsYielding || yr.JustRestored || !string.IsNullOrEmpty(yr.NewlyYieldedParent))
+                    {
+                        var appMin = System.Windows.Application.Current;
+                        if (appMin is null) break;
+                        await appMin.Dispatcher.InvokeAsync(() =>
+                        {
+                            if (!_disposed) ApplyYieldTick(yr, refreshFullUi: false);
+                        });
+                    }
+                    continue;
+                }
+
                 var app = System.Windows.Application.Current;
                 if (app is null) break;
                 await app.Dispatcher.InvokeAsync(() =>
                 {
-                    if (!_disposed) PollTick();
+                    if (!_disposed) ApplyYieldTick(yr, refreshFullUi: true);
                 });
             }
         }
@@ -924,15 +962,57 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (ObjectDisposedException) { }
     }
 
-    private void PollTick()
+    private void ApplyYieldTick(YieldTickResult yr, bool refreshFullUi)
     {
-        YieldTickResult yr = _yieldMonitor.Poll();
         IsYielding = yr.IsYielding;
-        YieldRemainingText = yr.IsYielding ? $"{LocalizationService.Get("StatusYielding")} · {yr.RemainingText}" : "";
-        if (!string.IsNullOrEmpty(yr.NewlyYieldedParent))
-            ShowInfo("检测到第三方启动器直启", $"已自动让路 10 分钟（{yr.NewlyYieldedParent}）。", InfoBarSeverity.Informational);
+        if (!yr.IsYielding)
+        {
+            YieldRemainingText = "";
+        }
+        else if (yr.IsProactive)
+        {
+            YieldRemainingText = yr.ProactiveGraceSeconds > 0
+                ? $"即将恢复 · {yr.ProactiveGraceSeconds}s"
+                : $"主动让路 · {yr.RemainingText}";
+        }
+        else
+        {
+            YieldRemainingText = $"{LocalizationService.Get("StatusYielding")} · {yr.RemainingText}";
+        }
 
-        RefreshAllStatuses();
+        if (!string.IsNullOrEmpty(yr.NewlyYieldedParent) && !_isMinimized)
+        {
+            if (yr.IsProactive)
+            {
+                ShowInfo(
+                    "已主动预让路",
+                    $"检测到第三方启动器（{yr.NewlyYieldedParent}）已打开，已暂撤重定向确保直接注入生效；关闭或最小化后自动恢复。",
+                    InfoBarSeverity.Informational);
+            }
+            else
+            {
+                ShowInfo(
+                    "检测到第三方启动器直启",
+                    $"已自动让路 10 分钟（{yr.NewlyYieldedParent}）。",
+                    InfoBarSeverity.Informational);
+            }
+        }
+
+        if (refreshFullUi)
+        {
+            RefreshAllStatuses();
+        }
+        else
+        {
+            SyncTrayMenu();
+            if (SelectedGame is not null)
+            {
+                string tip = IsYielding
+                    ? $"HOYORedirectX · {YieldRemainingText}"
+                    : $"HOYORedirectX · {SelectedGame.DisplayName}";
+                _tray.UpdateTooltipIfVisible(tip);
+            }
+        }
     }
 
     private void RefreshAllStatuses()
@@ -968,15 +1048,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsOwnedByOther = selStatus.State == IfeoState.OwnedByOther;
         IsGameRunning = CheckGameRunning(selCfg.ExePath, SelectedGame.ExeName);
 
-        if (IsYielding) { StatusPillText = YieldRemainingText; StatusPillColor = "#D9854C"; }
-        else if (handoff) { StatusPillText = LocalizationService.Get("StatusHandoff"); StatusPillColor = "#4F8EDB"; }
-        else if (IsOwnedByOther) { StatusPillText = LocalizationService.Get("StatusForeign"); StatusPillColor = "#D99B43"; }
+        if (IsYielding)
+        {
+            StatusPillText = YieldRemainingText;
+            StatusPillColor = "#D9854C";
+            StatusPillTooltip = YieldRemainingText.StartsWith("主动让路", StringComparison.Ordinal) || YieldRemainingText.StartsWith("即将恢复", StringComparison.Ordinal)
+                ? "检测到第三方启动器窗口已打开，已提前暂撤重定向确保直接注入生效；关闭或最小化该启动器后自动恢复，也可点击右侧「立即恢复」。"
+                : "检测到第三方启动器直启，已暂撤重定向 10 分钟；到期后自动恢复，也可点击右侧「立即恢复」。";
+        }
+        else if (handoff)
+        {
+            StatusPillText = LocalizationService.Get("StatusHandoff");
+            StatusPillColor = "#4F8EDB";
+            StatusPillTooltip = "正在执行启动交接：已临时摘除重定向并拉起前置工具，待游戏启动后自动恢复。";
+        }
+        else if (IsOwnedByOther)
+        {
+            StatusPillText = LocalizationService.Get("StatusForeign");
+            StatusPillColor = "#D99B43";
+            StatusPillTooltip = "当前游戏的 IFEO 键指向其他程序，点击右侧「一键接管」可切换为本程序。";
+        }
         else if (IsRedirectEnabled)
         {
             StatusPillText = LocalizationService.Get(IsGameRunning ? "StatusRunning" : "StatusWaiting");
             StatusPillColor = "#3AA76D";
+            StatusPillTooltip = "接管已生效：从官方启动器或本程序内启动均无缝交接；保持本程序在托盘驻留时，直接打开第三方启动器会自动提前预让路。";
         }
-        else { StatusPillText = LocalizationService.Get("StatusDisabled"); StatusPillColor = "#6E7B8B"; }
+        else
+        {
+            StatusPillText = LocalizationService.Get("StatusDisabled");
+            StatusPillColor = "#6E7B8B";
+            StatusPillTooltip = "当前未开启接管：官方启动器将按原样直接启动游戏。";
+        }
 
         if (ActiveTabIndex == 1) Diagnostics.Refresh();
     }
@@ -1059,6 +1162,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         LocalizationService.LanguageChanged -= OnLanguageChanged;
         CancelInfoDismissTimer();
         try { _pollCts.Cancel(); } catch (ObjectDisposedException) { }
+        _yieldMonitor.RestoreProactiveYieldOnExit();
         _pollTimer.Dispose();
         _pollCts.Dispose();
         GC.SuppressFinalize(this);

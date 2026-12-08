@@ -264,11 +264,16 @@ public static class IfeoRedirect
                 string sub = IfeoBase + "\\" + name;
                 try
                 {
-                    using RegistryKey? k = Registry.LocalMachine.OpenSubKey(sub, true);
-                    string? cur = k?.GetValue("Debugger") as string;
+                    string? cur;
+                    using (RegistryKey? ro = Registry.LocalMachine.OpenSubKey(sub, false))
+                    {
+                        cur = ro?.GetValue("Debugger") as string;
+                    }
+
                     if (!string.IsNullOrWhiteSpace(cur) && SamePath(cur, stubPath))
                     {
-                        k!.DeleteValue("Debugger", false);
+                        using RegistryKey? rw = Registry.LocalMachine.OpenSubKey(sub, true);
+                        rw?.DeleteValue("Debugger", false);
                         removed.Add(sub);
                         AppLog.Info($"已批量关闭重定向: {sub}");
                     }

@@ -109,6 +109,13 @@ public sealed class TrayService : IDisposable
         _notifyIcon.Visible = visible;
     }
 
+    public void UpdateTooltipIfVisible(string tooltip)
+    {
+        if (_notifyIcon is null || !_notifyIcon.Visible || string.IsNullOrWhiteSpace(tooltip))
+            return;
+        _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..63] : tooltip;
+    }
+
     public void Dispose()
     {
         if (_disposed) return;

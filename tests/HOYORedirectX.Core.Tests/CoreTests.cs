@@ -436,4 +436,78 @@ public sealed class CoreTests : IDisposable
         Assert.Single(def.Targets);
         Assert.Equal(TargetWindowStyle.Stealth, def.Targets[0].WindowStyle);
     }
+
+    [Fact]
+    public void YieldStateStore_SelfAndProactiveStates_RoundTripAndForeignPolicy()
+    {
+        Assert.True(YieldStateStore.ShouldTriggerForeignYield(shortcutMode: false, parentIsLauncher: false));
+        Assert.False(YieldStateStore.ShouldTriggerForeignYield(shortcutMode: false, parentIsLauncher: true));
+        Assert.False(YieldStateStore.ShouldTriggerForeignYield(shortcutMode: true, parentIsLauncher: false));
+
+        YieldState selfYield = YieldStateStore.CreateSelfYieldState(
+            "Snap.Hutao.Remastered",
+            [IfeoRedirect.IfeoBase + @"\YuanShen.exe"],
+            TimeSpan.FromMinutes(10));
+        YieldStateStore.Save(selfYield, _tempDir);
+
+        YieldState? loadedSelf = YieldStateStore.Load(_tempDir);
+        Assert.NotNull(loadedSelf);
+        Assert.False(loadedSelf!.IsProactive);
+        Assert.Equal("Snap.Hutao.Remastered", loadedSelf.ForeignParent);
+        Assert.Single(loadedSelf.YieldedKeys);
+        Assert.True(loadedSelf.UntilUtcTicks > loadedSelf.DetectedUtcTicks);
+
+        YieldState proactive = YieldStateStore.CreateProactiveYieldState(
+            "Starward",
+            [IfeoRedirect.IfeoBase + @"\StarRail.exe"]);
+        YieldStateStore.Save(proactive, _tempDir);
+
+        YieldState? loadedProactive = YieldStateStore.Load(_tempDir);
+        Assert.NotNull(loadedProactive);
+        Assert.True(loadedProactive!.IsProactive);
+        Assert.Equal("Starward", loadedProactive.ProactiveProcessName);
+        Assert.Equal(0, loadedProactive.UntilUtcTicks);
+        Assert.Single(loadedProactive.YieldedKeys);
+
+        YieldStateStore.Clear(_tempDir);
+        Assert.Null(YieldStateStore.Load(_tempDir));
+    }
+
+    [Fact]
+    public void HandoffTracker_YieldRestoreScope_DoesNotTriggerHandoff()
+    {
+        using (HandoffTracker.EnterYieldRestoreScope())
+        {
+            Assert.False(HandoffTracker.IsHandoffInProgress());
+            using (HandoffTracker.EnterHandoffScope())
+            {
+                Assert.True(HandoffTracker.IsHandoffInProgress());
+            }
+            Assert.False(HandoffTracker.IsHandoffInProgress());
+        }
+    }
+
+    [Fact]
+    public void PathLocator_CollectWatchedLauncherProcesses_FiltersCorrectly()
+    {
+        var cfg = new AppConfigData();
+        GameConfigData genshin = cfg.GetOrCreateGame(GameCatalog.GenshinId);
+        genshin.ExePath = @"D:\Games\Genshin\YuanShen.exe";
+        LaunchProfilePreset preset = genshin.EnsureActiveProfile();
+        preset.Targets.Clear();
+        preset.Targets.Add(new TargetEntry { Path = @"D:\Tools\CustomInjector.exe", Enabled = true, Timing = TargetTiming.BeforeGame });
+        preset.Targets.Add(new TargetEntry { Path = @"D:\Tools\DisabledLauncher.exe", Enabled = false, Timing = TargetTiming.BeforeGame });
+        preset.Targets.Add(new TargetEntry { Path = @"D:\Tools\AfterHelper.exe", Enabled = true, Timing = TargetTiming.AfterGame });
+        preset.Targets.Add(new TargetEntry { Path = @"D:\Official\HYP.exe", Enabled = true, Timing = TargetTiming.BeforeGame });
+        preset.Targets.Add(new TargetEntry { Path = @"D:\Games\Genshin\YuanShen.exe", Enabled = true, Timing = TargetTiming.BeforeGame });
+
+        List<string> watched = PathLocator.CollectWatchedLauncherProcesses(cfg);
+        Assert.Contains("Snap.Hutao.Remastered", watched, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Starward", watched, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("CustomInjector", watched, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("DisabledLauncher", watched, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("AfterHelper", watched, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("HYP", watched, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("YuanShen", watched, StringComparer.OrdinalIgnoreCase);
+    }
 }

@@ -35,6 +35,15 @@
                         Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                         BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                     <StackPanel>
+                        <TextBlock Text="{DynamicResource HelpYieldTitle}" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="{DynamicResource HelpYieldDesc}" FontSize="12" Opacity="0.78" LineHeight="18" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border CornerRadius="12" Padding="14,12" Margin="0,0,0,10"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                    <StackPanel>
                         <TextBlock Text="{DynamicResource HelpProfileTitle}" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <TextBlock Text="{DynamicResource HelpProfileDesc}" FontSize="12" Opacity="0.78" LineHeight="18" TextWrapping="Wrap" />
                     </StackPanel>

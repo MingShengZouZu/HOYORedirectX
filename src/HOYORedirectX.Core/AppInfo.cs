@@ -8,7 +8,7 @@ public static class AppInfo
     public const string ProductName = "HOYORedirectX";
     public const string DisplayTitle = "HOYORedirectX · 启动重定向";
     public const string FolderName = "HOYORedirectX";
-    public const string Version = "2.2.0";
+    public const string Version = "2.3.0";
     public const string Repo = "MingShengZouZu/HOYORedirectX";
 
     public const string AppExe = "HOYORedirectX.exe";

@@ -38,6 +38,14 @@ internal static class Program
     private static void Main(string[] args)
     {
         AppLog.Init(BaseDir);
+
+        // 0. Detached background yield-restore waiter (--yield-restore <eventId>)
+        if (args.Length >= 2 && string.Equals(args[0], "--yield-restore", StringComparison.OrdinalIgnoreCase))
+        {
+            RunYieldRestoreWaiter(args[1]);
+            return;
+        }
+
         var sw = Stopwatch.StartNew();
 
         // 1. Recursion guard
@@ -59,7 +67,7 @@ internal static class Program
 
         bool elevated = IsElevated();
         string? target = effectiveArgs.Length > 0 ? effectiveArgs[0] : null;
-        string? subKey = (!shortcutMode && target is not null) ? IfeoRedirect.SubKeyOf(target) : null;
+        string? subKey = target is not null ? IfeoRedirect.SubKeyOf(target) : null;
 
         bool fromThirdPartyLauncher = !shortcutMode && effectiveArgs.Any(a =>
             a.StartsWith("-screen-", StringComparison.OrdinalIgnoreCase) ||
@@ -114,13 +122,12 @@ internal static class Program
         if (!launcherRequest)
         {
             route = "forward";
-            if (!fromThirdPartyLauncher && !parentIsLauncher)
+            if (YieldStateStore.ShouldTriggerForeignYield(shortcutMode, parentIsLauncher))
             {
-                AppLog.Info($"  -> foreign-launch detected from parent={parentName}, signaling yield");
-                YieldStateStore.SignalForeignLaunch(parentName, BaseDir);
+                TryYieldForForeignLaunch(parentName, elevated);
                 route = "foreign-yield";
             }
-            (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, [], gameProcName, config.Data.AfterTimeoutSec, skipIfeo: shortcutMode);
+            (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, [], gameProcName, config.Data.AfterTimeoutSec, skipIfeo: false);
         }
         else
         {
@@ -132,17 +139,17 @@ internal static class Program
                 route = shortcutMode ? "shortcut-self" : "self";
                 using StealthWindowCloaker? stealthBefore = before.Count > 0 ? StealthWindowCloaker.TryStart(before) : null;
                 List<TrackedTarget> trackedBefore = before.Count > 0 ? StartAll(before, "before") : [];
-                (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, trackedBefore, gameProcName, config.Data.AfterTimeoutSec, skipIfeo: shortcutMode, stealthBefore: stealthBefore);
+                (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, trackedBefore, gameProcName, config.Data.AfterTimeoutSec, skipIfeo: false, stealthBefore: stealthBefore);
             }
             else if (before.Count == 0)
             {
                 route = shortcutMode ? "shortcut-direct" : "direct";
-                (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, [], gameProcName, config.Data.AfterTimeoutSec, skipIfeo: shortcutMode);
+                (ok, summary) = Forward(effectiveArgs, elevated, subKey, after, onExit, [], gameProcName, config.Data.AfterTimeoutSec, skipIfeo: false);
             }
             else
             {
                 route = shortcutMode ? "shortcut-launcher" : "launcher";
-                (ok, summary) = RunLauncher(subKey, elevated, before, after, onExit, gameProcName, config.Data.AfterTimeoutSec, skipIfeo: shortcutMode);
+                (ok, summary) = RunLauncher(subKey, elevated, before, after, onExit, gameProcName, config.Data.AfterTimeoutSec, skipIfeo: false);
             }
         }
 
@@ -591,6 +598,96 @@ internal static class Program
             return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
         }
         catch { return false; }
+    }
+
+    private static void TryYieldForForeignLaunch(string parentName, bool elevated)
+    {
+        if (elevated)
+        {
+            List<string> removed = IfeoRedirect.DisableAllPointingTo(SelfExePath);
+            if (removed.Count > 0)
+            {
+                YieldState state = YieldStateStore.CreateSelfYieldState(parentName, removed, TimeSpan.FromMinutes(10));
+                YieldStateStore.Save(state, BaseDir);
+                AppLog.Info($"  -> foreign-launch detected from parent={parentName}, self-yielded {removed.Count} IFEO keys for 10m (event={state.EventId})");
+                SpawnYieldRestoreWaiter(state.EventId);
+                return;
+            }
+
+            AppLog.Info($"  -> foreign-launch detected from parent={parentName}, no active IFEO keys to self-yield");
+            return;
+        }
+
+        AppLog.Info($"  -> foreign-launch detected from parent={parentName} (non-elevated), signaling GUI yield");
+        YieldStateStore.SignalForeignLaunch(parentName, BaseDir);
+    }
+
+    private static void SpawnYieldRestoreWaiter(string eventId)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(SelfExePath)
+            {
+                Arguments = $"--yield-restore {eventId}",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = BaseDir
+            };
+            using Process? p = Process.Start(psi);
+            AppLog.Info($"  -> spawned yield-restore waiter pid={p?.Id} event={eventId}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"  -> failed to spawn yield-restore waiter: {AppLog.Describe(ex)}");
+        }
+    }
+
+    private static void RunYieldRestoreWaiter(string eventId)
+    {
+        using IDisposable? scope = HandoffTracker.EnterYieldRestoreScope();
+        AppLog.Info($"[yield-restore] started pid={Environment.ProcessId} event={eventId}");
+        long maxWaitTicks = TimeSpan.FromMinutes(30).Ticks;
+
+        while (true)
+        {
+            YieldState? state = YieldStateStore.Load(BaseDir);
+            if (state is null ||
+                !string.Equals(state.EventId, eventId, StringComparison.Ordinal) ||
+                state.UntilUtcTicks <= 0 ||
+                state.YieldedKeys.Count == 0)
+            {
+                AppLog.Info($"[yield-restore] state cleared or superseded, exiting (event={eventId})");
+                return;
+            }
+
+            long remainingTicks = state.UntilUtcTicks - DateTime.UtcNow.Ticks;
+            if (remainingTicks <= 0)
+            {
+                string quotedStub = "\"" + Path.GetFullPath(SelfExePath) + "\"";
+                int restored = 0;
+                foreach (string sub in state.YieldedKeys)
+                {
+                    using CrossProcessIfeoLock? mtx = CrossProcessIfeoLock.Acquire(sub, TimeSpan.FromSeconds(10));
+                    if (string.IsNullOrEmpty(IfeoRedirect.ReadSubKey(sub)) &&
+                        IfeoRedirect.RestoreSubKey(sub, quotedStub, SelfExePath))
+                    {
+                        restored++;
+                    }
+                }
+                YieldStateStore.Clear(BaseDir);
+                AppLog.Info($"[yield-restore] 让路到期，已自动恢复 {restored}/{state.YieldedKeys.Count} 个重定向键 (event={eventId})");
+                return;
+            }
+
+            if (remainingTicks > maxWaitTicks)
+            {
+                AppLog.Warn($"[yield-restore] remaining duration exceeds safety cap, exiting (event={eventId})");
+                return;
+            }
+
+            int sleepMs = (int)Math.Clamp(remainingTicks / TimeSpan.TicksPerMillisecond, 250, 3000);
+            Thread.Sleep(sleepMs);
+        }
     }
 
     private static bool IsLauncherName(string? n)

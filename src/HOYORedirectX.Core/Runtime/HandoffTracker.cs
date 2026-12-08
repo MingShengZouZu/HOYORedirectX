@@ -13,6 +13,8 @@ public sealed class YieldState
     public long UntilUtcTicks { get; set; }
     public string ForeignParent { get; set; } = "";
     public List<string> YieldedKeys { get; set; } = [];
+    public bool IsProactive { get; set; }
+    public string ProactiveProcessName { get; set; } = "";
 }
 
 /// <summary>
@@ -23,16 +25,26 @@ public static class HandoffTracker
 {
     private const string GlobalHandoffEvent = @"Global\HOYORedirectX.HandoffActive";
     private const string LocalHandoffEvent = @"Local\HOYORedirectX.HandoffActive";
+    private const string GlobalYieldRestoreEvent = @"Global\HOYORedirectX.YieldRestoreActive";
+    private const string LocalYieldRestoreEvent = @"Local\HOYORedirectX.YieldRestoreActive";
 
     /// <summary>
     /// Held by stubw.exe during the active IFEO handoff window so the GUI never flickers.
     /// </summary>
-    public static IDisposable? EnterHandoffScope()
+    public static IDisposable? EnterHandoffScope() => EnterNamedScope(GlobalHandoffEvent, LocalHandoffEvent);
+
+    /// <summary>
+    /// Held by the background <c>stubw.exe --yield-restore</c> waiter so <see cref="IsHandoffInProgress"/>
+    /// does not misclassify the lightweight timer process as an active game launch handoff.
+    /// </summary>
+    public static IDisposable? EnterYieldRestoreScope() => EnterNamedScope(GlobalYieldRestoreEvent, LocalYieldRestoreEvent);
+
+    private static IDisposable? EnterNamedScope(string globalName, string localName)
     {
         EventWaitHandle? handle = null;
         try
         {
-            handle = new EventWaitHandle(true, EventResetMode.ManualReset, GlobalHandoffEvent);
+            handle = new EventWaitHandle(true, EventResetMode.ManualReset, globalName);
             handle.Set();
             return new Scope(handle);
         }
@@ -41,7 +53,7 @@ public static class HandoffTracker
             handle?.Dispose();
             try
             {
-                handle = new EventWaitHandle(true, EventResetMode.ManualReset, LocalHandoffEvent);
+                handle = new EventWaitHandle(true, EventResetMode.ManualReset, localName);
                 handle.Set();
                 return new Scope(handle);
             }
@@ -57,6 +69,9 @@ public static class HandoffTracker
     {
         if (IsSignalSet(GlobalHandoffEvent) || IsSignalSet(LocalHandoffEvent))
             return true;
+
+        if (IsSignalSet(GlobalYieldRestoreEvent) || IsSignalSet(LocalYieldRestoreEvent))
+            return false;
 
         string stubName = Path.GetFileNameWithoutExtension(AppInfo.StubExe);
         try
@@ -125,6 +140,40 @@ public static class YieldStateStore
         };
         Save(state, baseDir);
     }
+
+    public static YieldState CreateSelfYieldState(string foreignParent, List<string> yieldedKeys, TimeSpan duration)
+    {
+        long now = DateTime.UtcNow.Ticks;
+        return new YieldState
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            DetectedUtcTicks = now,
+            UntilUtcTicks = now + duration.Ticks,
+            ForeignParent = foreignParent ?? "",
+            YieldedKeys = yieldedKeys
+        };
+    }
+
+    public static YieldState CreateProactiveYieldState(string launcherProcessName, List<string> yieldedKeys)
+    {
+        return new YieldState
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            DetectedUtcTicks = DateTime.UtcNow.Ticks,
+            UntilUtcTicks = 0,
+            ForeignParent = launcherProcessName ?? "",
+            YieldedKeys = yieldedKeys,
+            IsProactive = true,
+            ProactiveProcessName = launcherProcessName ?? ""
+        };
+    }
+
+    /// <summary>
+    /// Any non-shortcut launch whose parent is not the official launcher is treated as a foreign launch
+    /// that should trigger auto-yield (even when the third-party launcher passes -screen-* / -monitor args).
+    /// </summary>
+    public static bool ShouldTriggerForeignYield(bool shortcutMode, bool parentIsLauncher) =>
+        !shortcutMode && !parentIsLauncher;
 
     public static YieldState? Load(string? baseDir = null)
     {

@@ -3,8 +3,8 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="关闭 HOYORedirectX"
-                 Width="430"
-                 Height="295"
+                 Width="460"
+                 Height="350"
                  ResizeMode="NoResize"
                  WindowStartupLocation="CenterOwner"
                  WindowBackdropType="Mica"
@@ -21,17 +21,17 @@
         <StackPanel Grid.Row="1" Margin="24,10,24,10">
             <TextBlock Text="请选择点击关闭按钮时的操作：" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,12" />
 
-            <RadioButton x:Name="RadioTray" GroupName="CloseChoice" IsChecked="True" Margin="0,0,0,10">
+            <RadioButton x:Name="RadioTray" GroupName="CloseChoice" IsChecked="True" Margin="0,0,0,12">
                 <StackPanel Margin="4,0,0,0">
-                    <TextBlock Text="最小化到系统托盘" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock Text="隐藏窗口，保留右下角托盘图标" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <TextBlock Text="最小化到系统托盘（推荐）" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock Text="隐藏窗口且停掉动画、几乎零占用；直接打开胡桃/Starward 等第三方启动器时会自动提前预让路，首次点启动就能正常注入。" FontSize="11.5" Opacity="0.68" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0" />
                 </StackPanel>
             </RadioButton>
 
             <RadioButton x:Name="RadioExit" GroupName="CloseChoice" Margin="0,0,0,14">
                 <StackPanel Margin="4,0,0,0">
                     <TextBlock Text="直接退出程序" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock Text="关闭窗口（已经打开的游戏接管照常有效）" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <TextBlock Text="彻底关闭窗口；从官方启动器或桌面快捷方式启动仍照常接管。若直接从第三方启动器启动，首次会触发 10 分钟自让路，需再点一次才能正常注入。" FontSize="11.5" Opacity="0.68" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0" />
                 </StackPanel>
             </RadioButton>
 
