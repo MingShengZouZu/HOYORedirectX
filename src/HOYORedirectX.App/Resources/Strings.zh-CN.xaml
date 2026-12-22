@@ -55,6 +55,9 @@
     <sys:String x:Key="SettingsAppearanceTitle">外观、语言与行为</sys:String>
     <sys:String x:Key="LabelTheme">主题模式</sys:String>
     <sys:String x:Key="LabelLanguage">界面语言</sys:String>
+    <sys:String x:Key="LabelAutoStart">开机自动启动</sys:String>
+    <sys:String x:Key="AutoStartOn">开启（静默进托盘）</sys:String>
+    <sys:String x:Key="AutoStartOff">关闭</sys:String>
     <sys:String x:Key="LabelTray">最小化到系统托盘</sys:String>
     <sys:String x:Key="LabelCloseAction">点击关闭按钮行为</sys:String>
     <sys:String x:Key="TrayOn">开启（最小化隐藏到托盘）</sys:String>
@@ -65,7 +68,9 @@
     <sys:String x:Key="SettingsTransferDesc">配置文件保存在程序目录的 config.json，可以直接导入旧版的 config.ini。</sys:String>
     <sys:String x:Key="BtnExportConfig">导出配置 (.json)</sys:String>
     <sys:String x:Key="BtnImportConfig">导入配置 (.json / .ini)</sys:String>
-    <sys:String x:Key="SettingsUpdateTitle">软件更新（SHA-256 强制校验）</sys:String>
+    <sys:String x:Key="SettingsUpdateTitle">软件更新</sys:String>
+    <sys:String x:Key="LabelUpdateChannel">更新下载线路</sys:String>
+    <sys:String x:Key="LabelCustomMirror">自定义加速前缀</sys:String>
     <sys:String x:Key="BtnCheckUpdate">检查更新</sys:String>
     <sys:String x:Key="BtnDownloadInstall">下载并校验安装</sys:String>
     <sys:String x:Key="UpdateIdle">点击检查最新版本</sys:String>
@@ -98,6 +103,10 @@
     <sys:String x:Key="HelpWindowStyleDesc">「默认窗口」正常打开；「最小化启动」缩到任务栏，适合普通桌面工具；「隐藏窗口」不建可见窗口，专治 .bat / .ps1 和命令行黑框；「隐身启动（进托盘）」适合自带托盘的图形启动器或协议 URI，启动时透明隐藏，游戏起来后自动收进托盘。新增目标时会按文件类型自动推荐。</sys:String>
     <sys:String x:Key="HelpShortcutTitle">免注册表快捷方式</sys:String>
     <sys:String x:Key="HelpShortcutDesc">在桌面建一个快捷方式，不改系统注册表，双击它就能直接按当前配置启动游戏。</sys:String>
+    <sys:String x:Key="HelpAutoStartTitle">开机自动启动</sys:String>
+    <sys:String x:Key="HelpAutoStartDesc">开机登录后自动静默留在右下角托盘，不弹出主窗口、不打扰前台，笔记本用电池时也照常生效。卸载程序时会自动清理。</sys:String>
+    <sys:String x:Key="HelpUpdateChannelTitle">更新下载线路</sys:String>
+    <sys:String x:Key="HelpUpdateChannelDesc">默认优先走国内加速节点，连不上时自动切回官方直连。所有线路下载的安装包都会自动校验完整性后再启动安装。</sys:String>
     <sys:String x:Key="HelpDiscoverTitle">一键识别工具</sys:String>
     <sys:String x:Key="HelpDiscoverDesc">只扫描当前选中游戏对应的常见工具，不会把别的游戏的工具加进来。</sys:String>
 </ResourceDictionary>

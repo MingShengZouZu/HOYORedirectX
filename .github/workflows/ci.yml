@@ -10,8 +10,25 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  hygiene:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Repository Hygiene, Version Sync & Secret Gate
+        run: python scripts/check_hygiene.py
+
   build-and-test:
+    needs: hygiene
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,9 +38,17 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build, Test (xUnit v3), and Package (NativeAOT + WPF + Setup)
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-all.ps1
+
+      - name: Verify Artifact Size Budgets
+        run: python scripts/check_hygiene.py --check-artifacts
 
       - name: Sandboxed E2E Tests (stubw.exe pipeline & CLI)
         shell: powershell
@@ -35,6 +60,7 @@ jobs:
           name: HOYORedirectX-Release
           path: |
             dist/HOYORedirectX-Setup.exe
+            dist/payload.zip
             dist/Uninstall.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error

@@ -19,10 +19,10 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{DynamicResource LabelTheme}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding ThemeMode, Mode=TwoWay}">
-                            <ComboBoxItem Content="跟随系统 / System" Tag="system" />
-                            <ComboBoxItem Content="深色 / Dark" Tag="dark" />
-                            <ComboBoxItem Content="浅色 / Light" Tag="light" />
+                        <ComboBox Grid.Column="1" Width="240" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding ThemeMode, Mode=TwoWay}">
+                            <ComboBoxItem Content="跟随系统" Tag="system" />
+                            <ComboBoxItem Content="深色" Tag="dark" />
+                            <ComboBoxItem Content="浅色" Tag="light" />
                         </ComboBox>
                     </Grid>
 
@@ -32,10 +32,25 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{DynamicResource LabelLanguage}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding Language, Mode=TwoWay}">
-                            <ComboBoxItem Content="简体中文 (zh-CN)" Tag="zh-CN" />
-                            <ComboBoxItem Content="English (en-US)" Tag="en-US" />
+                        <ComboBox Grid.Column="1" Width="240" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding Language, Mode=TwoWay}">
+                            <ComboBoxItem Content="简体中文" Tag="zh-CN" />
+                            <ComboBoxItem Content="English" Tag="en-US" />
                         </ComboBox>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource LabelAutoStart}" VerticalAlignment="Center" />
+                            <local:HelpHint Margin="6,0,0,0"
+                                            Title="{DynamicResource HelpAutoStartTitle}"
+                                            Description="{DynamicResource HelpAutoStartDesc}" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoStartOnBoot, Mode=TwoWay}"
+                                         OnContent="{DynamicResource AutoStartOn}" OffContent="{DynamicResource AutoStartOff}" />
                     </Grid>
 
                     <Grid Margin="0,0,0,12">
@@ -59,10 +74,10 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{DynamicResource LabelCloseAction}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding CloseButtonAction, Mode=TwoWay}">
-                            <ComboBoxItem Content="每次询问 / Ask" Tag="ask" />
-                            <ComboBoxItem Content="最小化到托盘 / Tray" Tag="tray" />
-                            <ComboBoxItem Content="直接退出 / Exit" Tag="exit" />
+                        <ComboBox Grid.Column="1" Width="240" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding CloseButtonAction, Mode=TwoWay}">
+                            <ComboBoxItem Content="每次询问" Tag="ask" />
+                            <ComboBoxItem Content="最小化到托盘" Tag="tray" />
+                            <ComboBoxItem Content="直接退出" Tag="exit" />
                         </ComboBox>
                     </Grid>
 
@@ -117,12 +132,46 @@
                             <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Opacity="0.7" Margin="0,4,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ui:Button Content="{DynamicResource BtnCheckUpdate}" Margin="0,0,8,0" Command="{Binding CheckUpdateCommand}" />
-                            <ui:Button Content="{DynamicResource BtnDownloadInstall}" Appearance="Primary"
+                            <ui:Button Content="{DynamicResource BtnCheckUpdate}" Margin="0,0,8,0"
+                                       IsEnabled="{Binding CanCheckUpdate}"
+                                       Command="{Binding CheckUpdateCommand}" />
+                            <ui:Button Content="{DynamicResource BtnDownloadInstall}" Appearance="Primary" Margin="0,0,8,0"
                                        Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}"
                                        Command="{Binding DownloadAndInstallUpdateCommand}" />
+                            <ui:Button Content="取消"
+                                       Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BoolToVis}}"
+                                       Command="{Binding CancelUpdateDownloadCommand}" />
                         </StackPanel>
                     </Grid>
+
+                    <Grid Margin="0,2,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource LabelUpdateChannel}" VerticalAlignment="Center" />
+                            <local:HelpHint Margin="6,0,0,0"
+                                            Title="{DynamicResource HelpUpdateChannelTitle}"
+                                            Description="{DynamicResource HelpUpdateChannelDesc}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" Width="240" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding UpdateChannel, Mode=TwoWay}">
+                            <ComboBoxItem Content="国内加速优先（自动回退）" Tag="auto" />
+                            <ComboBoxItem Content="仅国内加速节点" Tag="mirror" />
+                            <ComboBoxItem Content="GitHub 官方直连" Tag="direct" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,10" Visibility="{Binding ShowCustomMirrorRow, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource LabelCustomMirror}" VerticalAlignment="Center" />
+                        <ui:TextBox Grid.Column="1" Text="{Binding CustomUpdateMirror, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                    PlaceholderText="留空使用内置节点，例如 https://gh-proxy.com/" />
+                    </Grid>
+
                     <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding UpdateProgress}"
                                  Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>

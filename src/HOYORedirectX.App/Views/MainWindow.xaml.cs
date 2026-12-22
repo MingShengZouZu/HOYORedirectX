@@ -143,6 +143,12 @@ public partial class MainWindow : FluentWindow
         Hide();
     }
 
+    public void StartHiddenInTray()
+    {
+        _vm.SetWindowMinimized(true);
+        _tray.SetVisible(true, $"HOYORedirectX · {_vm.SelectedGame?.DisplayName}");
+    }
+
     public void RestoreFromTrayOrMinimized()
     {
         _vm.SetWindowMinimized(false);

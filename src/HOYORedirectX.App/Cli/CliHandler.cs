@@ -7,6 +7,7 @@ using HOYORedirectX.Core.Apps;
 using HOYORedirectX.Core.Config;
 using HOYORedirectX.Core.Games;
 using HOYORedirectX.Core.Redirect;
+using HOYORedirectX.Core.Runtime;
 
 namespace HOYORedirectX.App.Cli;
 
@@ -20,7 +21,13 @@ public static class CliHandler
     private static extern bool AttachConsole(int dwProcessId);
 
     public static bool IsCliInvocation(string[] args)
-        => args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal);
+        => args.Length > 0
+           && args[0].StartsWith("--", StringComparison.Ordinal)
+           && !IsSilentTrayStartupArg(args[0]);
+
+    public static bool IsSilentTrayStartupArg(string? arg)
+        => string.Equals(arg, StartupManager.MinimizedArg, StringComparison.OrdinalIgnoreCase)
+           || string.Equals(arg, "--tray", StringComparison.OrdinalIgnoreCase);
 
     public static int Run(string[] args)
     {

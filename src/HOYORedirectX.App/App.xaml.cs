@@ -76,9 +76,14 @@ public sealed partial class App : System.Windows.Application, IDisposable
         LocalizationService.Apply(configService.Data.Language);
         MotionHelper.InstallGlobalBehaviors();
 
+        bool startInTray = e.Args.Any(CliHandler.IsSilentTrayStartupArg);
+
         MainWindow mainWindow = _services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;
-        mainWindow.Show();
+        if (startInTray)
+            mainWindow.StartHiddenInTray();
+        else
+            mainWindow.Show();
 
         StartIpcServer(mainWindow, _services.GetRequiredService<MainViewModel>());
     }

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using HOYORedirectX.Core;
 using HOYORedirectX.Core.Redirect;
+using HOYORedirectX.Core.Runtime;
 using Microsoft.Win32;
 
 namespace HOYORedirectX.Uninstall;
@@ -54,6 +55,7 @@ public partial class App : Application
 
             string stubPath = Path.Combine(dir, AppInfo.StubExe);
             IfeoRedirect.DisableAllPointingTo(stubPath);
+            StartupManager.Disable();
 
             RemoveShortcuts();
             RemoveUninstallEntryIfOwned(dir);

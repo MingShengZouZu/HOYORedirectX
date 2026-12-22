@@ -506,4 +506,181 @@ public sealed class CoreTests : IDisposable
         Assert.DoesNotContain("HYP", watched, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("YuanShen", watched, StringComparer.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void UpdateChecker_MirrorNormalizationAndCandidateOrdering()
+    {
+        Assert.Equal("https://mirror.example.com/", UpdateChecker.NormalizeMirrorPrefix("https://mirror.example.com"));
+        Assert.Equal("https://mirror.example.com/gh/", UpdateChecker.NormalizeMirrorPrefix("  https://mirror.example.com/gh  "));
+        Assert.Null(UpdateChecker.NormalizeMirrorPrefix("http://insecure.example.com/"));
+        Assert.Null(UpdateChecker.NormalizeMirrorPrefix("https://user:pass@mirror.example.com/"));
+        Assert.Null(UpdateChecker.NormalizeMirrorPrefix("https://mirror.example.com/?q=1"));
+        Assert.Null(UpdateChecker.NormalizeMirrorPrefix("not-a-url"));
+
+        const string canonical = "https://github.com/MingShengZouZu/HOYORedirectX/releases/download/v2.3.0/HOYORedirectX-Setup.exe";
+
+        var autoList = UpdateChecker.BuildCandidateUrls(canonical, UpdateChecker.ChannelAuto, "https://custom.example.com");
+        Assert.StartsWith("https://custom.example.com/" + canonical, autoList[0].Url);
+        Assert.Contains("自定义加速", autoList[0].SourceLabel);
+        Assert.Equal(canonical, autoList[^1].Url);
+        Assert.Equal("GitHub 直连", autoList[^1].SourceLabel);
+        Assert.True(autoList.Count >= UpdateChecker.BuiltInMirrors.Length + 2);
+
+        var mirrorOnly = UpdateChecker.BuildCandidateUrls(canonical, UpdateChecker.ChannelMirror);
+        Assert.DoesNotContain(mirrorOnly, x => x.Url == canonical);
+        Assert.Equal(UpdateChecker.BuiltInMirrors.Length, mirrorOnly.Count);
+
+        var directOnly = UpdateChecker.BuildCandidateUrls(canonical, UpdateChecker.ChannelDirect, "https://custom.example.com");
+        Assert.Single(directOnly);
+        Assert.Equal(canonical, directOnly[0].Url);
+
+        Assert.Empty(UpdateChecker.BuildCandidateUrls("https://evil.example.com/setup.exe", UpdateChecker.ChannelAuto));
+    }
+
+    [Fact]
+    public void StartupManager_BuildTaskXml_HasElevatedSilentTraySettings()
+    {
+        string xml = StartupManager.BuildTaskXml(@"D:\Apps\HOYO & Co\HOYORedirectX.exe", StartupManager.MinimizedArg, "S-1-5-21-12345");
+        Assert.Contains("<RunLevel>HighestAvailable</RunLevel>", xml);
+        Assert.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>", xml);
+        Assert.Contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>", xml);
+        Assert.Contains("<Delay>PT5S</Delay>", xml);
+        Assert.Contains("<UserId>S-1-5-21-12345</UserId>", xml);
+        Assert.Contains("<Arguments>--minimized</Arguments>", xml);
+        Assert.Contains("HOYO &amp; Co\\HOYORedirectX.exe", xml);
+
+        // Verify ConfigService persists new update & autostart fields
+        var svc = new ConfigService(_tempDir);
+        svc.Data.AutoStartOnBoot = true;
+        svc.Data.UpdateChannel = UpdateChecker.ChannelMirror;
+        svc.Data.CustomUpdateMirror = "https://mirror.example.com/";
+        svc.Save();
+
+        var reloaded = new ConfigService(_tempDir);
+        reloaded.Load();
+        Assert.True(reloaded.Data.AutoStartOnBoot);
+        Assert.Equal(UpdateChecker.ChannelMirror, reloaded.Data.UpdateChannel);
+        Assert.Equal("https://mirror.example.com/", reloaded.Data.CustomUpdateMirror);
+    }
+
+    [Fact]
+    public async Task UpdateChecker_HighRiskFailover_RejectsHtmlNonPeAndMidStreamDropAndCleansPartFiles()
+    {
+        byte[] validPe = new byte[80 * 1024];
+        validPe[0] = (byte)'M';
+        validPe[1] = (byte)'Z';
+        for (int i = 2; i < validPe.Length; i++) validPe[i] = (byte)(i % 251);
+
+        string validHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(validPe)).ToLowerInvariant();
+        string validSums = $"{validHash}  {AppInfo.SetupExe}\n";
+
+        var info = new UpdateInfo
+        {
+            Version = "2.4.0",
+            SetupUrl = "https://github.com/MingShengZouZu/HOYORedirectX/releases/download/v2.4.0/HOYORedirectX-Setup.exe",
+            SetupAssetName = AppInfo.SetupExe,
+            SumsUrl = "https://github.com/MingShengZouZu/HOYORedirectX/releases/download/v2.4.0/SHA256SUMS.txt",
+            PageUrl = "https://github.com/MingShengZouZu/HOYORedirectX/releases/tag/v2.4.0",
+            IsNewer = true
+        };
+
+        int setupAttempt = 0;
+        int sumsAttempt = 0;
+        using var handler = new StubHttpHandler(req =>
+        {
+            string url = req.RequestUri!.AbsoluteUri;
+            if (url.EndsWith("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+            {
+                sumsAttempt++;
+                if (sumsAttempt == 1)
+                {
+                    return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                    {
+                        Content = new StringContent("<html><body>proxy interstitial</body></html>", Encoding.UTF8, "text/html")
+                    };
+                }
+                return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent(validSums, Encoding.UTF8, "text/plain")
+                };
+            }
+
+            setupAttempt++;
+            if (setupAttempt == 1)
+            {
+                // 1st mirror returns HTML interstitial -> must reject
+                return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent("<html>blocked</html>", Encoding.UTF8, "text/html")
+                };
+            }
+            if (setupAttempt == 2)
+            {
+                // 2nd mirror returns non-PE binary -> must reject
+                byte[] garbage = new byte[70 * 1024];
+                garbage[0] = (byte)'P';
+                garbage[1] = (byte)'K';
+                return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(garbage)
+                };
+            }
+            if (setupAttempt == 3)
+            {
+                // 3rd mirror drops mid-stream -> must clean .part file and fail over
+                return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StreamContent(new FaultyMidStream(validPe))
+                };
+            }
+
+            // 4th attempt returns valid PE
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(validPe)
+            };
+        });
+
+        using var client = new HttpClient(handler);
+        string outDir = Path.Combine(_tempDir, "dl-out");
+
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string? sums = await UpdateChecker.DownloadSumsAsync(info, UpdateChecker.ChannelAuto, null, client, ct);
+        Assert.NotNull(sums);
+        Assert.Equal(2, sumsAttempt);
+
+        string? downloaded = await UpdateChecker.DownloadSetupAsync(info, null, UpdateChecker.ChannelAuto, null, client, outDir, ct);
+        Assert.NotNull(downloaded);
+        Assert.Equal(4, setupAttempt);
+        Assert.True(UpdateChecker.Verify(downloaded!, AppInfo.SetupExe, sums!));
+        Assert.Empty(Directory.GetFiles(outDir, "*.part"));
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(responder(request));
+    }
+
+    private sealed class FaultyMidStream(byte[] source) : Stream
+    {
+        private int _pos;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => source.Length;
+        public override long Position { get => _pos; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (_pos > 0) throw new IOException("simulated mid-stream socket drop");
+            int chunk = Math.Min(count, 4096);
+            Array.Copy(source, 0, buffer, offset, chunk);
+            _pos += chunk;
+            return chunk;
+        }
+    }
 }

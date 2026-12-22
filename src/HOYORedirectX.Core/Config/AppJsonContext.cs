@@ -93,7 +93,10 @@ public sealed class AppConfigData
     public string ThemeMode { get; set; } = "system"; // system | dark | light
     public string Language { get; set; } = "zh-CN";   // zh-CN | en-US
     public bool MinimizeToTray { get; set; }
+    public bool AutoStartOnBoot { get; set; }
     public string CloseButtonAction { get; set; } = "ask"; // ask | tray | exit
+    public string UpdateChannel { get; set; } = "auto";    // auto | mirror | direct
+    public string CustomUpdateMirror { get; set; } = "";
     public bool OnboardingCompleted { get; set; }
     public int AfterTimeoutSec { get; set; } = 300;
     public long LastUpdateCheckUtcTicks { get; set; }

@@ -1161,6 +1161,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _disposed = true;
         LocalizationService.LanguageChanged -= OnLanguageChanged;
         CancelInfoDismissTimer();
+        Settings.Dispose();
         try { _pollCts.Cancel(); } catch (ObjectDisposedException) { }
         _yieldMonitor.RestoreProactiveYieldOnExit();
         _pollTimer.Dispose();

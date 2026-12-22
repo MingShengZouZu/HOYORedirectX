@@ -1,0 +1,92 @@
+{
+  "projectName": "HOYORedirectX",
+  "sourceDirs": [
+    "src"
+  ],
+  "sourceExtensions": [".cs", ".xaml", ".ps1"],
+  "maxTrackedFileSizeKB": 2048,
+  "forbiddenTrackedPatterns": [
+    "*.exe",
+    "*.msi",
+    "*.msix",
+    "*.pfx",
+    "*.snk",
+    "*.p12",
+    "*.pem",
+    "*.env",
+    "*.log",
+    "AGENTS.md"
+  ],
+  "secretRegexes": [
+    {
+      "name": "Private Key Block",
+      "pattern": "-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"
+    },
+    {
+      "name": "GitHub Personal Access Token",
+      "pattern": "ghp_[A-Za-z0-9]{30,}"
+    },
+    {
+      "name": "GitHub Fine-Grained Token",
+      "pattern": "github_pat_[A-Za-z0-9_]{30,}"
+    },
+    {
+      "name": "Hardcoded Windows User Path",
+      "pattern": "[A-Za-z]:\\\\\\\\Users\\\\\\\\[A-Za-z0-9._-]+"
+    }
+  ],
+  "secretScanExclude": [
+    ".hygiene.json",
+    "scripts/check_hygiene.py",
+    "docs/ENGINEERING.md"
+  ],
+  "fileLines": {
+    "warn": 800,
+    "max": 1200,
+    "baseline": {
+      "src/HOYORedirectX.App/ViewModels/MainViewModel.cs": 1171,
+      "src/HOYORedirectX.App/Views/MainWindow.xaml": 807
+    }
+  },
+  "forbiddenImports": [],
+  "docVersionSync": [
+    {
+      "name": "Directory.Build.props to AppInfo.cs",
+      "sourceFile": "Directory.Build.props",
+      "sourcePattern": "<Version>([0-9]+\\.[0-9]+\\.[0-9]+)</Version>",
+      "targetFile": "src/HOYORedirectX.Core/AppInfo.cs",
+      "targetTemplate": "Version = \"{version}\""
+    }
+  ],
+  "testCompanionGuard": {
+    "watchedDirs": [
+      "src/HOYORedirectX.Core",
+      "src/HOYORedirectX.Stub"
+    ],
+    "testDirs": [
+      "tests/HOYORedirectX.Core.Tests"
+    ],
+    "ignorePatterns": [
+      "**/Resources/**",
+      "**/Assets/**"
+    ],
+    "failOnMissing": false
+  },
+  "artifactBudgets": [
+    {
+      "name": "HOYORedirectX-Setup.exe",
+      "path": "dist/HOYORedirectX-Setup.exe",
+      "maxSizeMB": 15.0
+    },
+    {
+      "name": "payload.zip",
+      "path": "dist/payload.zip",
+      "maxSizeMB": 8.0
+    },
+    {
+      "name": "Uninstall.exe",
+      "path": "dist/Uninstall.exe",
+      "maxSizeMB": 2.0
+    }
+  ]
+}
