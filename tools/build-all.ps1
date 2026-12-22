@@ -56,7 +56,7 @@ try {
     $setupExe = Join-Path $dist "HOYORedirectX-Setup.exe"
     $uninstExe = Join-Path $dist "Uninstall.exe"
     $sums = @()
-    foreach ($f in @($setupExe, $uninstExe)) {
+    foreach ($f in @($setupExe, $payloadZip, $uninstExe)) {
         if (Test-Path $f) {
             $h = (Get-FileHash -Algorithm SHA256 $f).Hash.ToLowerInvariant()
             $sums += ("{0}  {1}" -f $h, (Split-Path -Leaf $f))

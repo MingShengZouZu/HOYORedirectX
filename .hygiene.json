@@ -70,7 +70,7 @@
       "**/Resources/**",
       "**/Assets/**"
     ],
-    "failOnMissing": false
+    "failOnMissing": true
   },
   "artifactBudgets": [
     {

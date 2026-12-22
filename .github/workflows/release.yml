@@ -20,9 +20,20 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Repository Hygiene Gate
+        run: python scripts/check_hygiene.py
+
       - name: Build, Test (xUnit v3), and Package
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-all.ps1
+
+      - name: Verify Artifact Size Budgets
+        run: python scripts/check_hygiene.py --check-artifacts
 
       - name: Sandboxed E2E Tests
         shell: powershell
