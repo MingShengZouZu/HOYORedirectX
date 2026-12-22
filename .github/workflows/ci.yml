@@ -55,7 +55,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e-stub.ps1
 
       - name: Upload Release Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: HOYORedirectX-Release
           path: |
