@@ -510,6 +510,7 @@ public sealed class CoreTests : IDisposable
     [Fact]
     public void UpdateChecker_MirrorNormalizationAndCandidateOrdering()
     {
+        Assert.True(UpdateChecker.IsSafeVersionString(AppInfo.Version));
         Assert.Equal("https://mirror.example.com/", UpdateChecker.NormalizeMirrorPrefix("https://mirror.example.com"));
         Assert.Equal("https://mirror.example.com/gh/", UpdateChecker.NormalizeMirrorPrefix("  https://mirror.example.com/gh  "));
         Assert.Null(UpdateChecker.NormalizeMirrorPrefix("http://insecure.example.com/"));

@@ -65,7 +65,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $dist "SHA256SUMS.txt"), (($sums -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
 
     # Clean intermediate publish folders and debug symbols from dist root
-    foreach ($tmp in @("app", "stub", "uninstall")) {
+    foreach ($tmp in @("app", "stub", "uninstall", "payload")) {
         $p = Join-Path $dist $tmp
         if (Test-Path $p) { Remove-Item $p -Recurse -Force }
     }

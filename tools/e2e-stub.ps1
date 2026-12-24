@@ -4,18 +4,26 @@
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-$stubSrc = Join-Path $root "dist\payload\stubw.exe"
-$appSrc  = Join-Path $root "dist\payload\HOYORedirectX.exe"
+$payloadZip = Join-Path $root "dist\payload.zip"
+$payloadDir = Join-Path $root "dist\payload"
 
-if (-not (Test-Path $stubSrc)) { throw "Missing $stubSrc. Run tools/build-all.ps1 first." }
-if (-not (Test-Path $appSrc))  { throw "Missing $appSrc. Run tools/build-all.ps1 first." }
+if (-not (Test-Path $payloadZip) -and -not (Test-Path (Join-Path $payloadDir "stubw.exe"))) {
+    throw "Missing dist/payload.zip. Run tools/build-all.ps1 first."
+}
 
 $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("HOYORedirectX-e2e-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
 
 try {
-    Copy-Item $stubSrc (Join-Path $sandbox "stubw.exe") -Force
-    Copy-Item $appSrc  (Join-Path $sandbox "HOYORedirectX.exe") -Force
+    if (Test-Path $payloadZip) {
+        Expand-Archive -Path $payloadZip -DestinationPath $sandbox -Force
+    }
+    else {
+        Copy-Item (Join-Path $payloadDir "*") $sandbox -Recurse -Force
+    }
+
+    if (-not (Test-Path (Join-Path $sandbox "stubw.exe"))) { throw "stubw.exe missing in payload" }
+    if (-not (Test-Path (Join-Path $sandbox "HOYORedirectX.exe"))) { throw "HOYORedirectX.exe missing in payload" }
 
     # Create marker scripts for BeforeGame, AfterGame, and OnGameExit
     $beforeBat = Join-Path $sandbox "before.cmd"

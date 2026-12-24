@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.Pipes;
 using System.Windows;
+using System.Windows.Media.Animation;
 using HOYORedirectX.App.Cli;
 using HOYORedirectX.App.Services;
 using HOYORedirectX.App.ViewModels;
@@ -16,6 +17,13 @@ namespace HOYORedirectX.App;
 
 public sealed partial class App : System.Windows.Application, IDisposable
 {
+    static App()
+    {
+        Timeline.DesiredFrameRateProperty.OverrideMetadata(
+            typeof(Timeline),
+            new FrameworkPropertyMetadata { DefaultValue = 120 });
+    }
+
     private Mutex? _singleInstanceMutex;
     private CancellationTokenSource? _ipcCts;
     private ServiceProvider? _services;

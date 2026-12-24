@@ -28,6 +28,8 @@ public partial class MainWindow : FluentWindow
     private bool _isDraggingTarget;
     private bool _dragOrderChanged;
     private bool _isExplicitExit;
+    private long _lastGameSwitchTickMs;
+    private long _lastSheenTickMs;
 
     public MainWindow(MainViewModel vm, TrayService tray)
     {
@@ -172,10 +174,14 @@ public partial class MainWindow : FluentWindow
         }
         else if (e.PropertyName == nameof(MainViewModel.SelectedGame))
         {
+            _lastGameSwitchTickMs = Environment.TickCount64;
             ApplyAmbientGlow(_vm.SelectedGame, animate: true);
             UpdateLiquidNavPill(animate: true);
-            PlayContentTransition();
-            PlayHeroSheen();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, () =>
+            {
+                PlayContentTransition();
+                PlayHeroSheen();
+            });
         }
         else if (e.PropertyName == nameof(MainViewModel.ActiveTabIndex))
         {
@@ -185,9 +191,13 @@ public partial class MainWindow : FluentWindow
         else if (e.PropertyName == nameof(MainViewModel.IsRedirectEnabled))
         {
             UpdateStatusPulse();
-            MotionHelper.PlayPop(StatusPillBorder);
-            if (_vm.IsRedirectEnabled)
-                PlayHeroSheen();
+            bool justSwitchedGame = Environment.TickCount64 - _lastGameSwitchTickMs < 800;
+            if (!justSwitchedGame)
+            {
+                MotionHelper.PlayPop(StatusPillBorder);
+                if (_vm.IsRedirectEnabled)
+                    PlayHeroSheen();
+            }
         }
         else if (e.PropertyName == nameof(MainViewModel.IsHandoffActive))
         {
@@ -229,9 +239,9 @@ public partial class MainWindow : FluentWindow
     private void PlayStaggeredWorkspaceEntrance()
     {
         if (!MotionHelper.IsMotionEnabled) return;
-        MotionHelper.PlayStaggeredEntrance(HeroCardBorder, delayMs: 0, fromY: 14, durationMs: 240);
-        MotionHelper.PlayStaggeredEntrance(ProfileModeCard, delayMs: 40, fromY: 16, durationMs: 250);
-        MotionHelper.PlayStaggeredEntrance(PipelineCard, delayMs: 80, fromY: 18, durationMs: 260);
+        MotionHelper.PlayStaggeredEntrance(HeroCardBorder, delayMs: 0, fromY: 14, durationMs: 260);
+        MotionHelper.PlayStaggeredEntrance(ProfileModeCard, delayMs: 35, fromY: 16, durationMs: 270);
+        MotionHelper.PlayStaggeredEntrance(PipelineCard, delayMs: 70, fromY: 18, durationMs: 280);
 
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
         {
@@ -239,13 +249,17 @@ public partial class MainWindow : FluentWindow
             for (int i = 0; i < count; i++)
             {
                 if (PipelineItemsControl.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
-                    MotionHelper.PlayStaggeredEntrance(container, delayMs: 105 + i * 32, fromY: 12, durationMs: 220);
+                    MotionHelper.PlayStaggeredEntrance(container, delayMs: 95 + i * 30, fromY: 12, durationMs: 230);
             }
         });
     }
 
     private void PlayHeroSheen()
     {
+        long now = Environment.TickCount64;
+        if (now - _lastSheenTickMs < 950) return;
+        _lastSheenTickMs = now;
+
         double w = HeroCardBorder.ActualWidth > 0 ? HeroCardBorder.ActualWidth : 680;
         MotionHelper.PlaySheenSweep(HeroSheenRect, HeroSheenTranslate, w);
     }
@@ -302,27 +316,56 @@ public partial class MainWindow : FluentWindow
     {
         if (!MotionHelper.IsMotionEnabled) return;
 
-        // Stationary bounding box + gentle opacity breath only (never shifts rectangle edges)
-        GlowPrimaryRect.BeginAnimation(OpacityProperty, new DoubleAnimation(0.76, 1.0, TimeSpan.FromSeconds(6.5))
+        // GPU-cached opacity + outward-only (>= 1.0) scale breath:
+        // stays silky at 120Hz via GPU sub-pixel bilinear scaling without ever exposing rectangle edges.
+        var pDur = TimeSpan.FromSeconds(6.0);
+        var sDur = TimeSpan.FromSeconds(7.5);
+
+        GlowPrimaryRect.BeginAnimation(OpacityProperty, new DoubleAnimation(0.72, 1.0, pDur)
         {
             AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = MotionHelper.SineInOut
         });
-        GlowSecondaryRect.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, 0.72, TimeSpan.FromSeconds(8.0))
+        var pScale = new DoubleAnimation(1.00, 1.08, pDur)
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = MotionHelper.SineInOut
+        };
+        GlowPrimaryScale.BeginAnimation(ScaleTransform.ScaleXProperty, pScale);
+        GlowPrimaryScale.BeginAnimation(ScaleTransform.ScaleYProperty, pScale);
+
+        GlowSecondaryRect.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, 0.70, sDur)
         {
             AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = MotionHelper.SineInOut
         });
+        var sScale = new DoubleAnimation(1.08, 1.00, sDur)
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = MotionHelper.SineInOut
+        };
+        GlowSecondaryScale.BeginAnimation(ScaleTransform.ScaleXProperty, sScale);
+        GlowSecondaryScale.BeginAnimation(ScaleTransform.ScaleYProperty, sScale);
     }
 
     private void StopAmbientAuroraBreath()
     {
         GlowPrimaryRect.BeginAnimation(OpacityProperty, null);
+        GlowPrimaryScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        GlowPrimaryScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         GlowSecondaryRect.BeginAnimation(OpacityProperty, null);
+        GlowSecondaryScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        GlowSecondaryScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         GlowPrimaryRect.Opacity = 1.0;
+        GlowPrimaryScale.ScaleX = 1.0;
+        GlowPrimaryScale.ScaleY = 1.0;
         GlowSecondaryRect.Opacity = 1.0;
+        GlowSecondaryScale.ScaleX = 1.0;
+        GlowSecondaryScale.ScaleY = 1.0;
     }
 
     private void UpdateStatusPulse()
@@ -421,7 +464,7 @@ public partial class MainWindow : FluentWindow
         double distance = Math.Abs(destY - LiquidPillTranslate.Y);
         var colorDur = TimeSpan.FromMilliseconds(220);
         LiquidPillBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(accentColor, colorDur) { EasingFunction = MotionHelper.CubicOut });
-        LiquidPillGlow.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(accentColor, colorDur) { EasingFunction = MotionHelper.CubicOut });
+        LiquidPillGlow.Color = accentColor;
 
         // When crossing the large empty gap between top games and bottom nav, fade-pop cleanly
         // instead of streaking 500px across empty sidebar space.
@@ -479,7 +522,12 @@ public partial class MainWindow : FluentWindow
         var sCore = System.Windows.Media.Color.FromArgb(0x3E, sBase.R, sBase.G, sBase.B);
         var sMid  = System.Windows.Media.Color.FromArgb(0x16, sBase.R, sBase.G, sBase.B);
         var hero  = System.Windows.Media.Color.FromArgb(0x2C, pBase.R, pBase.G, pBase.B);
-        var sheen = System.Windows.Media.Color.FromArgb(0x52, pBase.R, pBase.G, pBase.B);
+        bool isDark = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme() == Wpf.Ui.Appearance.ApplicationTheme.Dark;
+        byte sheenR = isDark ? (byte)((255 * 3 + pBase.R) / 4) : (byte)((255 + pBase.R * 2) / 3);
+        byte sheenG = isDark ? (byte)((255 * 3 + pBase.G) / 4) : (byte)((255 + pBase.G * 2) / 3);
+        byte sheenB = isDark ? (byte)((255 * 3 + pBase.B) / 4) : (byte)((255 + pBase.B * 2) / 3);
+        var sheenCore = System.Windows.Media.Color.FromArgb(isDark ? (byte)0x78 : (byte)0x54, sheenR, sheenG, sheenB);
+        var sheenEdge = System.Windows.Media.Color.FromArgb(0x00, sheenR, sheenG, sheenB);
 
         if (!animate)
         {
@@ -488,19 +536,34 @@ public partial class MainWindow : FluentWindow
             GlowSecondaryCore.Color = sCore;
             GlowSecondaryMid.Color = sMid;
             HeroWashStart.Color = hero;
-            HeroSheenAccentL.Color = sheen;
-            HeroSheenAccentR.Color = sheen;
+            HeroSheenEdgeL.Color = sheenEdge;
+            HeroSheenCore.Color = sheenCore;
+            HeroSheenEdgeR.Color = sheenEdge;
             return;
         }
 
         var dur = TimeSpan.FromMilliseconds(380);
-        GlowPrimaryCore.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(pCore, dur) { EasingFunction = EaseOut });
-        GlowPrimaryMid.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(pMid, dur) { EasingFunction = EaseOut });
-        GlowSecondaryCore.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(sCore, dur) { EasingFunction = EaseOut });
-        GlowSecondaryMid.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(sMid, dur) { EasingFunction = EaseOut });
-        HeroWashStart.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(hero, dur) { EasingFunction = EaseOut });
-        HeroSheenAccentL.Color = sheen;
-        HeroSheenAccentR.Color = sheen;
+        AnimateStopColor(GlowPrimaryCore, pCore, dur);
+        AnimateStopColor(GlowPrimaryMid, pMid, dur);
+        AnimateStopColor(GlowSecondaryCore, sCore, dur);
+        AnimateStopColor(GlowSecondaryMid, sMid, dur);
+        AnimateStopColor(HeroWashStart, hero, dur);
+        HeroSheenEdgeL.Color = sheenEdge;
+        HeroSheenCore.Color = sheenCore;
+        HeroSheenEdgeR.Color = sheenEdge;
+    }
+
+    private static void AnimateStopColor(GradientStop stop, System.Windows.Media.Color target, TimeSpan duration)
+    {
+        System.Windows.Media.Color from = stop.Color;
+        stop.Color = target;
+        var anim = new ColorAnimation(from, target, duration)
+        {
+            EasingFunction = EaseOut,
+            FillBehavior = FillBehavior.Stop
+        };
+        Timeline.SetDesiredFrameRate(anim, 60);
+        stop.BeginAnimation(GradientStop.ColorProperty, anim);
     }
 
     private static (System.Windows.Media.Color Primary, System.Windows.Media.Color Secondary) ParseAccentOrDefault(string? hex)

@@ -364,13 +364,10 @@
 
             <!-- Right Main Content Area with Living Ambient Aurora Glow -->
             <Grid Grid.Column="1" ClipToBounds="True">
-                <Grid IsHitTestVisible="False">
-                    <Rectangle x:Name="GlowPrimaryRect" RenderTransformOrigin="0.82,0.18">
+                <Grid IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                    <Rectangle x:Name="GlowPrimaryRect" RenderTransformOrigin="0.86,0.14">
                         <Rectangle.RenderTransform>
-                            <TransformGroup>
-                                <ScaleTransform x:Name="GlowPrimaryScale" ScaleX="1" ScaleY="1" />
-                                <TranslateTransform x:Name="GlowPrimaryTranslate" X="0" Y="0" />
-                            </TransformGroup>
+                            <ScaleTransform x:Name="GlowPrimaryScale" ScaleX="1" ScaleY="1" />
                         </Rectangle.RenderTransform>
                         <Rectangle.Fill>
                             <RadialGradientBrush Center="0.86,0.14" GradientOrigin="0.86,0.14" RadiusX="0.78" RadiusY="0.72">
@@ -380,12 +377,9 @@
                             </RadialGradientBrush>
                         </Rectangle.Fill>
                     </Rectangle>
-                    <Rectangle x:Name="GlowSecondaryRect" RenderTransformOrigin="0.18,0.84">
+                    <Rectangle x:Name="GlowSecondaryRect" RenderTransformOrigin="0.14,0.88">
                         <Rectangle.RenderTransform>
-                            <TransformGroup>
-                                <ScaleTransform x:Name="GlowSecondaryScale" ScaleX="1" ScaleY="1" />
-                                <TranslateTransform x:Name="GlowSecondaryTranslate" X="0" Y="0" />
-                            </TransformGroup>
+                            <ScaleTransform x:Name="GlowSecondaryScale" ScaleX="1" ScaleY="1" />
                         </Rectangle.RenderTransform>
                         <Rectangle.Fill>
                             <RadialGradientBrush Center="0.14,0.88" GradientOrigin="0.14,0.88" RadiusX="0.72" RadiusY="0.66">
@@ -419,22 +413,20 @@
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
-                                    <!-- Diagonal Specular Sheen Sweep Overlay -->
+                                    <!-- Diagonal Specular Sheen Sweep Overlay (single unified smooth beam) -->
                                     <Rectangle x:Name="HeroSheenRect" Width="220" HorizontalAlignment="Left"
-                                               Opacity="0" IsHitTestVisible="False">
+                                               Opacity="0" IsHitTestVisible="False" UseLayoutRounding="False" SnapsToDevicePixels="False">
                                         <Rectangle.RenderTransform>
                                             <TransformGroup>
                                                 <SkewTransform AngleX="-24" />
-                                                <TranslateTransform x:Name="HeroSheenTranslate" X="-240" />
+                                                <TranslateTransform x:Name="HeroSheenTranslate" X="-260" />
                                             </TransformGroup>
                                         </Rectangle.RenderTransform>
                                         <Rectangle.Fill>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#00FFFFFF" Offset="0" />
-                                                <GradientStop x:Name="HeroSheenAccentL" Color="#485B9AE8" Offset="0.28" />
-                                                <GradientStop Color="#B8FFFFFF" Offset="0.5" />
-                                                <GradientStop x:Name="HeroSheenAccentR" Color="#485B9AE8" Offset="0.72" />
-                                                <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                <GradientStop x:Name="HeroSheenEdgeL" Color="#00FFFFFF" Offset="0" />
+                                                <GradientStop x:Name="HeroSheenCore" Color="#80FFFFFF" Offset="0.5" />
+                                                <GradientStop x:Name="HeroSheenEdgeR" Color="#00FFFFFF" Offset="1" />
                                             </LinearGradientBrush>
                                         </Rectangle.Fill>
                                     </Rectangle>

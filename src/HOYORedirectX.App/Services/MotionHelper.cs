@@ -16,6 +16,7 @@ public static class MotionHelper
 {
     public static readonly CubicEase CubicOut = new() { EasingMode = EasingMode.EaseOut };
     public static readonly PowerEase SmoothOut = new() { EasingMode = EasingMode.EaseOut, Power = 2.4 };
+    public static readonly PowerEase QuarticOut = new() { EasingMode = EasingMode.EaseOut, Power = 3.2 };
     public static readonly BackEase SoftBackOut = new() { EasingMode = EasingMode.EaseOut, Amplitude = 0.24 };
     public static readonly SineEase SineInOut = new() { EasingMode = EasingMode.EaseInOut };
 
@@ -178,17 +179,17 @@ public static class MotionHelper
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, dur) { EasingFunction = CubicOut, FillBehavior = FillBehavior.Stop });
     }
 
-    public static void PlayStaggeredEntrance(FrameworkElement element, int delayMs = 0, double fromY = 14, int durationMs = 240)
+    public static void PlayStaggeredEntrance(FrameworkElement element, int delayMs = 0, double fromY = 14, int durationMs = 260)
     {
         if (!IsMotionEnabled) return;
 
+        // Pure TranslateTransform + Opacity (no ScaleTransform) avoids per-frame ClearType glyph re-rasterization
         (_, TranslateTransform translate) = EnsureScaleAndTranslate(element, new System.Windows.Point(0.5, 0.5));
-        // Base values stay 1.0 / 0.0; keyframe animation starts at t=0 so FillBehavior.Stop is always safe
         element.Opacity = 1.0;
         translate.Y = 0.0;
 
         TimeSpan tDelay = TimeSpan.FromMilliseconds(delayMs);
-        TimeSpan tEndOp = TimeSpan.FromMilliseconds(delayMs + durationMs * 0.8);
+        TimeSpan tEndOp = TimeSpan.FromMilliseconds(delayMs + durationMs * 0.72);
         TimeSpan tEndY = TimeSpan.FromMilliseconds(delayMs + durationMs);
 
         var op = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
@@ -201,7 +202,7 @@ public static class MotionHelper
         y.KeyFrames.Add(new DiscreteDoubleKeyFrame(fromY, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         if (delayMs > 0)
             y.KeyFrames.Add(new DiscreteDoubleKeyFrame(fromY, KeyTime.FromTimeSpan(tDelay)));
-        y.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(tEndY), SmoothOut));
+        y.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(tEndY), QuarticOut));
 
         element.BeginAnimation(UIElement.OpacityProperty, op);
         translate.BeginAnimation(TranslateTransform.YProperty, y);
@@ -227,24 +228,30 @@ public static class MotionHelper
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, ky);
     }
 
-    public static void PlaySheenSweep(FrameworkElement sheenElement, TranslateTransform sheenTranslate, double containerWidth)
+    public static void PlaySheenSweep(FrameworkElement sheenElement, TranslateTransform sheenTranslate, double containerWidth, int delayMs = 150)
     {
         if (!IsMotionEnabled || containerWidth <= 0) return;
 
-        double startX = -220;
-        double endX = containerWidth + 220;
-        var dur = TimeSpan.FromMilliseconds(580);
+        sheenTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+        sheenElement.BeginAnimation(UIElement.OpacityProperty, null);
+
+        double startX = -260;
+        double endX = containerWidth + 260;
+        var dur = TimeSpan.FromMilliseconds(680);
+        TimeSpan? begin = delayMs > 0 ? TimeSpan.FromMilliseconds(delayMs) : null;
 
         sheenTranslate.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(startX, endX, dur)
         {
-            EasingFunction = SmoothOut,
+            BeginTime = begin,
+            EasingFunction = SineInOut,
             FillBehavior = FillBehavior.Stop
         });
 
-        var op = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        var op = new DoubleAnimationUsingKeyFrames { BeginTime = begin, FillBehavior = FillBehavior.Stop };
         op.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        op.KeyFrames.Add(new EasingDoubleKeyFrame(0.46, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160)), CubicOut));
-        op.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(dur), CubicOut));
+        op.KeyFrames.Add(new EasingDoubleKeyFrame(0.62, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(200)), SineInOut));
+        op.KeyFrames.Add(new EasingDoubleKeyFrame(0.62, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(460)), SineInOut));
+        op.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(dur), SineInOut));
         sheenElement.BeginAnimation(UIElement.OpacityProperty, op);
     }
 

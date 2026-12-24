@@ -44,8 +44,7 @@
     "warn": 800,
     "max": 1200,
     "baseline": {
-      "src/HOYORedirectX.App/ViewModels/MainViewModel.cs": 1171,
-      "src/HOYORedirectX.App/Views/MainWindow.xaml": 807
+      "src/HOYORedirectX.App/ViewModels/MainViewModel.cs": 1163
     }
   },
   "forbiddenImports": [],

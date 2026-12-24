@@ -244,7 +244,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_suppressCallbacks) return;
         SelectedProfile.LaunchMode = mode;
         _config.Save();
-        Diagnostics.Refresh();
+        if (ActiveTabIndex == 1) Diagnostics.Refresh();
     }
 
     public void ReloadFromDisk()
@@ -319,10 +319,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             {
                 active.TargetsCustomized = true;
                 _config.Save();
-                Diagnostics.Refresh();
+                if (ActiveTabIndex == 1) Diagnostics.Refresh();
             }));
         }
-        Diagnostics.Refresh();
+        if (ActiveTabIndex == 1) Diagnostics.Refresh();
     }
 
     [RelayCommand] private void ToggleSidebar() => IsSidebarExpanded = !IsSidebarExpanded;
@@ -337,11 +337,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             SelectGameInternal(game);
             _config.Data.SelectedGameId = game.Id;
-            _config.Save();
         }
         finally { _suppressCallbacks = false; }
         ActiveTabIndex = 0;
-        RefreshAllStatuses();
+        _ = Task.Run(() => _config.Save());
+        _ = RefreshAllStatusesAsync();
     }
 
     [RelayCommand]
@@ -703,7 +703,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SelectedProfile.TargetsCustomized = true;
         _config.Save();
         Targets.Add(new TargetItemViewModel(entry, () => { _config.Save(); Diagnostics.Refresh(); }));
-        Diagnostics.Refresh();
+        if (ActiveTabIndex == 1) Diagnostics.Refresh();
     }
 
     [RelayCommand]
@@ -740,7 +740,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             SelectedProfile.TargetsCustomized = true;
             _config.Save();
-            Diagnostics.Refresh();
+            if (ActiveTabIndex == 1) Diagnostics.Refresh();
             ShowInfo("工具识别完成", $"已为「{SelectedGame.DisplayName}」自动添加 {added} 个本机工具。", InfoBarSeverity.Success);
         }
         else ShowInfo("无需重复添加", $"已检测到 {found.Count} 个适用于「{SelectedGame.DisplayName}」的工具，均已存在于当前预设中。", InfoBarSeverity.Informational);
@@ -825,7 +825,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         item.RefreshFromModel();
         SelectedProfile.TargetsCustomized = true;
         _config.Save();
-        Diagnostics.Refresh();
+        if (ActiveTabIndex == 1) Diagnostics.Refresh();
     }
 
     [RelayCommand]
@@ -842,7 +842,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SelectedProfile.TargetsCustomized = true;
         Targets.Remove(item);
         _config.Save();
-        Diagnostics.Refresh();
+        if (ActiveTabIndex == 1) Diagnostics.Refresh();
 
         ShowInfo("已移除目标", $"已移除「{item.DisplayName}」，点击右侧可立即撤销。", InfoBarSeverity.Informational, allowUndo: true);
     }
@@ -878,7 +878,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         _lastRemovedTarget = null;
         CanUndoRemoveTarget = false;
-        Diagnostics.Refresh();
+        if (ActiveTabIndex == 1) Diagnostics.Refresh();
         ShowInfo("已撤销删除", $"已恢复目标「{restored.Display}」。", InfoBarSeverity.Success);
     }
 
@@ -925,128 +925,120 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ShowInfo("已自动修复", $"已清理 {cleaned} 条失效跳转键。", InfoBarSeverity.Warning);
     }
 
+    private sealed record PollStatusSnapshot(bool Handoff, Dictionary<string, (bool Configured, IfeoState State)> Games, bool SelectedGameRunning);
+
+    private PollStatusSnapshot CaptureStatusSnapshotOffUiThread()
+    {
+        bool handoff = HandoffTracker.IsHandoffInProgress();
+        var states = new Dictionary<string, (bool Configured, IfeoState State)>(StringComparer.OrdinalIgnoreCase);
+        string? selId = SelectedGame?.Id, selExe = null;
+        string selFallback = SelectedGame?.ExeName ?? "";
+        foreach (GameProfile g in GameCatalog.GetAllWithCustom(_config.Data.CustomGames))
+        {
+            GameConfigData gc = _config.Data.GetOrCreateGame(g.Id);
+            states[g.Id] = (!string.IsNullOrWhiteSpace(gc.ExePath) && File.Exists(gc.ExePath), IfeoRedirect.GetStatus(gc.ExePath, _stubPath).State);
+            if (string.Equals(g.Id, selId, StringComparison.OrdinalIgnoreCase)) selExe = gc.ExePath;
+        }
+        return new(handoff, states, selId is not null && CheckGameRunning(selExe, selFallback));
+    }
+
     private async Task RunPollLoopAsync()
     {
+        int tickCount = 0;
         try
         {
             while (await _pollTimer.WaitForNextTickAsync(_pollCts.Token).ConfigureAwait(false))
             {
                 if (_disposed) break;
-
-                // Always poll auto-yield & proactive launcher detection even when minimized or hidden to tray!
+                tickCount++;
                 YieldTickResult yr = _yieldMonitor.Poll();
+                bool yieldChanged = yr.IsYielding != IsYielding || yr.JustRestored || !string.IsNullOrEmpty(yr.NewlyYieldedParent);
 
                 if (_isMinimized)
                 {
-                    if (yr.IsYielding != IsYielding || yr.JustRestored || !string.IsNullOrEmpty(yr.NewlyYieldedParent))
-                    {
-                        var appMin = System.Windows.Application.Current;
-                        if (appMin is null) break;
-                        await appMin.Dispatcher.InvokeAsync(() =>
-                        {
-                            if (!_disposed) ApplyYieldTick(yr, refreshFullUi: false);
-                        });
-                    }
+                    if (yieldChanged && System.Windows.Application.Current is { } appMin)
+                        await appMin.Dispatcher.InvokeAsync(() => { if (!_disposed) ApplyYieldTick(yr, null); });
                     continue;
                 }
 
-                var app = System.Windows.Application.Current;
-                if (app is null) break;
-                await app.Dispatcher.InvokeAsync(() =>
-                {
-                    if (!_disposed) ApplyYieldTick(yr, refreshFullUi: true);
-                });
+                // Offload process enumeration, registry, and disk I/O to background thread (every ~1.8s or on state change)
+                PollStatusSnapshot? snap = (yieldChanged || yr.IsYielding || tickCount % 3 == 0) ? CaptureStatusSnapshotOffUiThread() : null;
+                if (snap is null && !yieldChanged) continue;
+                if (System.Windows.Application.Current is not { } app) break;
+                await app.Dispatcher.InvokeAsync(() => { if (!_disposed) ApplyYieldTick(yr, snap); }, System.Windows.Threading.DispatcherPriority.Background);
             }
         }
         catch (OperationCanceledException) { }
         catch (ObjectDisposedException) { }
     }
 
-    private void ApplyYieldTick(YieldTickResult yr, bool refreshFullUi)
+    private void ApplyYieldTick(YieldTickResult yr, PollStatusSnapshot? snapshot)
     {
         IsYielding = yr.IsYielding;
-        if (!yr.IsYielding)
-        {
-            YieldRemainingText = "";
-        }
-        else if (yr.IsProactive)
-        {
-            YieldRemainingText = yr.ProactiveGraceSeconds > 0
-                ? $"即将恢复 · {yr.ProactiveGraceSeconds}s"
-                : $"主动让路 · {yr.RemainingText}";
-        }
-        else
-        {
-            YieldRemainingText = $"{LocalizationService.Get("StatusYielding")} · {yr.RemainingText}";
-        }
+        YieldRemainingText = !yr.IsYielding
+            ? ""
+            : yr.IsProactive
+                ? (yr.ProactiveGraceSeconds > 0 ? $"即将恢复 · {yr.ProactiveGraceSeconds}s" : $"主动让路 · {yr.RemainingText}")
+                : $"{LocalizationService.Get("StatusYielding")} · {yr.RemainingText}";
 
         if (!string.IsNullOrEmpty(yr.NewlyYieldedParent) && !_isMinimized)
         {
             if (yr.IsProactive)
-            {
-                ShowInfo(
-                    "已主动预让路",
-                    $"检测到第三方启动器（{yr.NewlyYieldedParent}）已打开，已暂撤重定向确保直接注入生效；关闭或最小化后自动恢复。",
-                    InfoBarSeverity.Informational);
-            }
+                ShowInfo("已主动预让路", $"检测到第三方启动器（{yr.NewlyYieldedParent}）已打开，已暂撤重定向确保直接注入生效；关闭或最小化后自动恢复。", InfoBarSeverity.Informational);
             else
-            {
-                ShowInfo(
-                    "检测到第三方启动器直启",
-                    $"已自动让路 10 分钟（{yr.NewlyYieldedParent}）。",
-                    InfoBarSeverity.Informational);
-            }
+                ShowInfo("检测到第三方启动器直启", $"已自动让路 10 分钟（{yr.NewlyYieldedParent}）。", InfoBarSeverity.Informational);
         }
 
-        if (refreshFullUi)
+        if (snapshot is not null)
         {
-            RefreshAllStatuses();
+            ApplyStatusSnapshot(snapshot);
         }
         else
         {
             SyncTrayMenu();
             if (SelectedGame is not null)
-            {
-                string tip = IsYielding
-                    ? $"HOYORedirectX · {YieldRemainingText}"
-                    : $"HOYORedirectX · {SelectedGame.DisplayName}";
-                _tray.UpdateTooltipIfVisible(tip);
-            }
+                _tray.UpdateTooltipIfVisible(IsYielding ? $"HOYORedirectX · {YieldRemainingText}" : $"HOYORedirectX · {SelectedGame.DisplayName}");
         }
     }
 
-    private void RefreshAllStatuses()
+    private void RefreshAllStatuses() => ApplyStatusSnapshot(CaptureStatusSnapshotOffUiThread());
+
+    private async Task RefreshAllStatusesAsync()
     {
-        bool handoff = HandoffTracker.IsHandoffInProgress();
+        PollStatusSnapshot snap = await Task.Run(CaptureStatusSnapshotOffUiThread).ConfigureAwait(false);
+        if (_disposed || System.Windows.Application.Current is not { } app) return;
+        await app.Dispatcher.InvokeAsync(() => { if (!_disposed) ApplyStatusSnapshot(snap); }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void ApplyStatusSnapshot(PollStatusSnapshot snap)
+    {
+        bool handoff = snap.Handoff;
         IsHandoffActive = handoff;
 
         bool anyActive = false;
         foreach (GameNavItemViewModel nav in Games)
         {
-            GameConfigData gc = _config.Data.GetOrCreateGame(nav.Id);
-            nav.IsConfigured = !string.IsNullOrWhiteSpace(gc.ExePath) && File.Exists(gc.ExePath);
-            IfeoStatus st = IfeoRedirect.GetStatus(gc.ExePath, _stubPath);
-            if (!(handoff && nav.IfeoState == IfeoState.EnabledByUs && st.State == IfeoState.Disabled))
-                nav.IfeoState = st.State;
+            if (snap.Games.TryGetValue(nav.Id, out var gs))
+            {
+                nav.IsConfigured = gs.Configured;
+                if (!(handoff && nav.IfeoState == IfeoState.EnabledByUs && gs.State == IfeoState.Disabled))
+                    nav.IfeoState = gs.State;
+            }
             if (nav.IfeoState == IfeoState.EnabledByUs) anyActive = true;
         }
         HasAnyActiveRedirect = anyActive;
         HasSuspendedRedirects = _config.Data.SuspendedGameIds.Count > 0;
 
-        foreach (TargetItemViewModel t in Targets)
-            t.RefreshFileHealth();
-
         if (SelectedGame is null) return;
-        GameConfigData selCfg = _config.Data.GetOrCreateGame(SelectedGame.Id);
-        IfeoStatus selStatus = IfeoRedirect.GetStatus(selCfg.ExePath, _stubPath);
+        IfeoState selState = snap.Games.TryGetValue(SelectedGame.Id, out var s) ? s.State : IfeoState.Disabled;
 
-        if (!(handoff && IsRedirectEnabled && selStatus.State == IfeoState.Disabled))
-            IsRedirectEnabled = selStatus.State == IfeoState.EnabledByUs;
+        if (!(handoff && IsRedirectEnabled && selState == IfeoState.Disabled))
+            IsRedirectEnabled = selState == IfeoState.EnabledByUs;
 
         SyncTrayMenu();
 
-        IsOwnedByOther = selStatus.State == IfeoState.OwnedByOther;
-        IsGameRunning = CheckGameRunning(selCfg.ExePath, SelectedGame.ExeName);
+        IsOwnedByOther = selState == IfeoState.OwnedByOther;
+        IsGameRunning = snap.SelectedGameRunning;
 
         if (IsYielding)
         {
